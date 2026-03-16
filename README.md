@@ -1,3 +1,4 @@
+
 # Práctica 2 de *Inteligencia Artificial*, curso 2025/2026
 
 ## Prerrequisitos
@@ -79,3 +80,4 @@ Cuando realices cualquier modificación en el código, debes recompilar, así qu
 ## Más información
 Hemos creado un [fichero con preguntas frecuentes](./FAQ.md) que han ido apareciendo en las distintas sesiones de prácticas.
 
+## ESTO LO PUSE YO
