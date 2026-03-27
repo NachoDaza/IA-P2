@@ -28,13 +28,110 @@ Action ComportamientoTecnico::think(Sensores sensores) {
   return accion;
 }
 
+// =========================================================================
+// FUNCIONES AUXILIARES NIVEL 0 TECNICO
+// =========================================================================
+
+/**
+ * @brief Determina si casilla visible por altura. No tiene en cuenta zapatillas.
+ * @param casilla tipo de terreno
+ * @param dif diferencia de altura entre casillas
+ * @return 'P' si no es accesible por altura y casilla en otro caso
+ */
+char VisiblePorAlturaT(char casilla, int dif){   
+
+  if(abs(dif) <= 1)
+    return casilla;
+  else 
+    return 'P';
+}
+
+/**
+ * @brief Determina la mejor opcion entre las 3 casillas que tiene delante. No tiene en cuenta zapatillas.
+ *        Si encuentra un agente en alguna de esas casillas, la descarta.
+ * @param i terreno que hay en la posicion 1 de la superficie (45izq)
+ * @param c terreno que hay en la posicion 2 de la superficie (justo delante)
+ * @param d terreno que hay en la posicion 3 de la superficie (45dch)
+ * @param otro_agente entero con posicion del otro agente entre las 3 casillas delanteras (0 si no hay)
+ * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
+ */
+int VeoCasillaInteresanteT(char i, char c, char d, int otro_agente){
+
+  if(c == 'U' && otro_agente != 2) return 2;
+  else if(i == 'U' && otro_agente != 1) return 1;
+  else if(d == 'U' && otro_agente != 3) return 3;
+  else if(c == 'C' && otro_agente != 2) return 2;
+  else if(i == 'C'&& otro_agente != 1) return 1;
+  else if(d == 'C' && otro_agente != 3) return 3;
+  else return 0;
+}
+
+/**
+  * @brief Determina si hay un agente entre las 3 casillas que tiene inmediatas delante.
+  * @param i agente que hay en la posicion delantera izquierda (t para tecnico, i para ingeniero o _ para vacia)
+  * @param c agente que hay en la posicion delantera central (t para tecnico, i para ingeniero o _ para vacia)
+  * @param d agente que hay en la posicion delantera derecha (t para tecnico, i para ingeniero o _ para vacia)
+  * @return 0 si no se detecta otro agente, 1 si se detecta en la casilla diagonal frente/izquierda, 2 enfrente o 3 diagonal frente/derecha
+ */
+int PosAgenteCercaT(char i, char c, char d){
+
+  if(i != '_') return 1;
+  else if(c != '_') return 2;
+  else if(d != '_') return 3;
+  else return 0;
+}
+
+// =========================================================================
+// NIVEL 0
+// =========================================================================
 
 // Niveles del técnico
 Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   Action accion = IDLE;
+  // El comportamiento de seguir un camino hasta encontrar una planta de T. Residuos
+  // Poner el valor de los sensores de vision sobre los mapas.
+  ActualizarMapa(sensores);
 
+  // Actualizacion de variables de estado
+  if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
+
+  // Definicion del comportamiento
+  if(sensores.superficie[0] == 'U') { //Llegue a una U
+    return IDLE;
+  }
+
+  char i = VisiblePorAlturaT(sensores.superficie[1], sensores.cota[1] - sensores.cota[0]);
+  char c = VisiblePorAlturaT(sensores.superficie[2], sensores.cota[2] - sensores.cota[0]);
+  char d = VisiblePorAlturaT(sensores.superficie[3], sensores.cota[3] - sensores.cota[0]);
+
+  int otro_agente = PosAgenteCercaT(sensores.agentes[1], sensores.agentes[2], sensores.agentes[3]);
+
+  int pos = VeoCasillaInteresanteT(i, c, d, otro_agente);
+  
+  switch (pos)
+  {
+  case 2:
+    accion = WALK;
+    break;
+  case 1:
+    accion = TURN_SL;
+    break;
+  case 3:
+    accion = TURN_SR;
+    break;
+  default:
+    accion = TURN_SL;         // Por defecto accion base
+    break;
+  }
+
+  // Devolver la siguiente accion a hacer
+  last_action = accion; 
   return accion;
 }
+
+// =========================================================================
+// NIVEL 1
+// =========================================================================
 
 /**
  * @brief Comprueba si una celda es de tipo camino transitable.
@@ -44,7 +141,6 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
 bool ComportamientoTecnico::es_camino(unsigned char c) const {
   return (c == 'C' || c == 'D' || c == 'U');
 }
-
 
 /**
  * @brief Comportamiento reactivo del técnico para el Nivel 1.

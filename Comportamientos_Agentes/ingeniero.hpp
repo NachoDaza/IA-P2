@@ -22,6 +22,11 @@ public:
    */
   ComportamientoIngeniero(unsigned int size = 0) : Comportamiento(size) {
     // Inicializar Variables de Estado
+    last_action = IDLE;
+    tiene_zapatillas = false;
+    giro45Izq = 0;
+    tiempo = 0;
+    if(size > 0) mapaResultado = vector<vector<int>>(size,vector<int>(size,-1));  // Inicializa a -1 para no visitada
   }
 
   /**
@@ -183,6 +188,12 @@ private:
   // VARIABLES DE ESTADO (PUEDEN SER EXTENDIDAS POR EL ALUMNO)
   // =========================================================================
 
+  Action last_action;               // Almacena la ultima acccion ejecutada
+  bool tiene_zapatillas;            // Indica si el agente tiene las zapatillas
+  int giro45Izq;                    // Indica el numero de giros a la izq que quedan por dar
+  vector<vector<int>> mapa_visitadas;     // Matriz para guardar cuándo se visitó cada casilla
+  int tiempo;                             // Tiempo general en ticks
+  
 };
 
 #endif
