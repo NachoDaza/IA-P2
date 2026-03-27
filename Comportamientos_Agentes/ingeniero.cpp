@@ -62,82 +62,92 @@ char VisiblePorAlturaI(char casilla, int dif, bool zap){
     return 'P';
 }
 
-/**
- * @brief Determina la mejor opcion entre las 3 casillas que tiene delante. Si encuentra
- *        otro agente en alguna de las opciones, esa la descarta.
- * @param i terreno que hay en la posicion 1 de la superficie (45izq)
- * @param c terreno que hay en la posicion 2 de la superficie (justo delante)
- * @param d terreno que hay en la posicion 3 de la superficie (45dch)
- * @param zap indica si estoy en posesion de las zapatillas
- * @param otro_agente entero con posicion del otro agente entre las 3 casillas delanteras (0 si no hay)
- * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
- */
-int VeoCasillaInteresanteI(char i, char c, char d, bool zap, int otro_agente){
+int ComportamientoIngeniero::UltimaVezI(int i, const Sensores &sensores){
 
-  // Calculo de las posiciones de las 3 casillas segun rumbo y casilla actual
   int f0 = sensores.posF;
   int c0 = sensores.posC;
 
-  int fi = f0, ci = c0; 
-  int fc = f0, cc = c0; 
-  int fd = f0, cd = c0; 
-
-  switch (sensores.rumbo) {
-    case norte:
-      fi = f0 - 1; ci = c0 - 1;
-      fc = f0 - 1; cc = c0;
-      fd = f0 - 1; cd = c0 + 1;
-      break;
-    case noreste:
-      fi = f0 - 1; ci = c0;
-      fc = f0 - 1; cc = c0 + 1;
-      fd = f0;    cd = c0 + 1;
-      break;
-    case este:
-      fi = f0 - 1; ci = c0 + 1;
-      fc = f0;    cc = c0 + 1;
-      fd = f0 + 1; cd = c0 + 1;
-      break;
-    case sureste:
-      fi = f0;    ci = c0 + 1;
-      fc = f0 + 1; cc = c0 + 1;
-      fd = f0 + 1; cd = c0;
-      break;
-    case sur:
-      fi = f0 + 1; ci = c0 + 1;
-      fc = f0 + 1; cc = c0;
-      fd = f0 + 1; cd = c0 - 1;
-      break;
-    case suroeste:
-      fi = f0 + 1; ci = c0;
-      fc = f0 + 1; cc = c0 - 1;
-      fd = f0;    cd = c0 - 1;
-      break;
-    case oeste:
-      fi = f0 + 1; ci = c0 - 1;
-      fc = f0;    cc = c0 - 1;
-      fd = f0 - 1; cd = c0 - 1;
-      break;
-    case noroeste:
-      fi = f0;    ci = c0 - 1;
-      fc = f0 - 1; cc = c0 - 1;
-      fd = f0 - 1; cd = c0;
-      break;
+  if(i == 1){
+    int fi = f0, ci = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fi = f0 - 1; ci = c0 - 1;    break;
+      case noreste:    fi = f0 - 1; ci = c0;        break;
+      case este:       fi = f0 - 1; ci = c0 + 1;    break;
+      case sureste:    fi = f0; ci = c0 + 1;        break;
+      case sur:        fi = f0 + 1; ci = c0 + 1;    break;
+      case suroeste:   fi = f0 + 1; ci = c0;        break;
+      case oeste:      fi = f0 + 1; ci = c0 - 1;    break;
+      case noroeste:   fi = f0; ci = c0 - 1;        break;
+    }
+    return this->mapa_visitadas[fi][ci];
   }
+  else if(i == 2){
+    int fc = f0, cc = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fc = f0 - 1; cc = c0;        break;
+      case noreste:    fc = f0 - 1; cc = c0 + 1;    break;
+      case este:       fc = f0; cc = c0 + 1;        break;
+      case sureste:    fc = f0 + 1; cc = c0 + 1;    break;
+      case sur:        fc = f0 + 1; cc = c0;        break;
+      case suroeste:   fc = f0 + 1; cc = c0 - 1;    break;
+      case oeste:      fc = f0; cc = c0 - 1;        break;
+      case noroeste:   fc = f0 - 1; cc = c0 - 1;    break;
+    }
+    return this->mapa_visitadas[fc][cc];
+  }
+  else if(i == 3){
+    int fd = f0, cd = c0; 
+    switch (sensores.rumbo){
+      case norte:      fd = f0 - 1; cd = c0 + 1;    break;
+      case noreste:    fd = f0; cd = c0 + 1;        break;
+      case este:       fd = f0 + 1; cd = c0 + 1;    break;
+      case sureste:    fd = f0 + 1; cd = c0;        break;
+      case sur:        fd = f0 + 1; cd = c0 - 1;    break;
+      case suroeste:   fd = f0; cd = c0 - 1;        break;
+      case oeste:      fd = f0 - 1; cd = c0 - 1;    break;
+      case noroeste:   fd = f0 - 1; cd = c0;        break;
+    }
+    return this->mapa_visitadas[fd][cd];
+  }
+  else return NO_VISITADA;
+}
 
-  // Calculo del interes de cada casilla 
+
+int ComportamientoIngeniero::VeoCasillaInteresanteI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores){
+
+  // Prioridad maxima las plantas de tratamiento vacias
   if(c == 'U' && otro_agente != 2) return 2;
   else if(i == 'U' && otro_agente != 1) return 1;
   else if(d == 'U' && otro_agente != 3) return 3;
+
+  // Segunda prioridad las zapatillas si no las lleva
   else if(!zap){
     if(c == 'D' && otro_agente != 2) return 2;
     else if(i == 'D' && otro_agente != 1) return 1;
     else if(d == 'D' && otro_agente != 3) return 3;
   }
-  if(c == 'C' && otro_agente != 2) return 2;
-  else if(i == 'C' && otro_agente != 1) return 1;
-  else if(d == 'C' && otro_agente != 3) return 3;
-  else return 0;
+
+  // Asigna la ultima vez que se visito cada casilla (-1 no visitada)
+  int ultima_i = UltimaVezI(1, sensores);
+  int ultima_c = UltimaVezI(2, sensores);
+  int ultima_d = UltimaVezI(3, sensores);
+  int prioridad_max = 0;
+  int min_tiempo = 1000;        // CUIDADO
+
+  // Tercera prioridad el camino vacio sin visitar o visitado hace mas tiempo
+  if(c == 'C' && otro_agente != 2 && ultima_c < min_tiempo){
+    min_tiempo = ultima_c;
+    prioridad_max = 2;
+  }
+  if(i == 'C' && otro_agente != 1 && ultima_i < min_tiempo){
+    min_tiempo = ultima_i;
+    prioridad_max = 1;
+  }
+  if(d == 'C' && otro_agente != 3 && ultima_d < min_tiempo){
+    min_tiempo = ultima_d;
+    prioridad_max = 3;
+  }
+  return prioridad_max;
 }
 
 /**
@@ -187,7 +197,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
 
   int otro_agente = PosAgenteCercaI(sensores.agentes[1], sensores.agentes[2], sensores.agentes[3]);
 
-  int pos = VeoCasillaInteresanteI(i, c, d, tiene_zapatillas, otro_agente);
+  int pos = VeoCasillaInteresanteI(i, c, d, tiene_zapatillas, otro_agente, sensores);
   
   switch (pos)
   {

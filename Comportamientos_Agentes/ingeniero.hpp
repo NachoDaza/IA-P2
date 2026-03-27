@@ -26,7 +26,7 @@ public:
     tiene_zapatillas = false;
     giro45Izq = 0;
     tiempo = 0;
-    if(size > 0) mapaResultado = vector<vector<int>>(size,vector<int>(size,-1));  // Inicializa a -1 para no visitada
+    if(size > 0) mapa_visitadas = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));  // Inicializa a -1 para no visitada
   }
 
   /**
@@ -181,9 +181,33 @@ protected:
  */
   void VisualizaRedTuberias(const list<Paso> &plan);
 
-
-
 private:
+
+  // =========================================================================
+  // FUNCIONES IMPLEMENTADAS POR ALUMNO COMO PARTE DE LA CLASE
+  // =========================================================================
+
+  /**
+  * @brief Devuelve un entero con la ultima vez que se visito la casilla i del cono de vision (segun var tiempo)
+  * @param i casilla del cono que se quiere obtener (i = 1, c = 2, d = 3...)
+  * @param sensores
+  * @return tick de tiempo en el que se visito por ultima vez la casilla. -1 para no visitadas
+  */
+  int UltimaVezI(int i, const Sensores &sensores);
+
+  /**
+  * @brief Determina la mejor opcion entre las 3 casillas que tiene delante. Si encuentra
+  *        otro agente en alguna de las opciones, esa la descarta.
+  * @param i terreno que hay en la posicion 1 de la superficie (45izq)
+  * @param c terreno que hay en la posicion 2 de la superficie (justo delante)
+  * @param d terreno que hay en la posicion 3 de la superficie (45dch)
+  * @param zap indica si estoy en posesion de las zapatillas
+  * @param otro_agente entero con posicion del otro agente entre las 3 casillas delanteras (0 si no hay)
+  * @param sensores
+  * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
+  */
+  int VeoCasillaInteresanteI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores);
+
   // =========================================================================
   // VARIABLES DE ESTADO (PUEDEN SER EXTENDIDAS POR EL ALUMNO)
   // =========================================================================
@@ -191,8 +215,10 @@ private:
   Action last_action;               // Almacena la ultima acccion ejecutada
   bool tiene_zapatillas;            // Indica si el agente tiene las zapatillas
   int giro45Izq;                    // Indica el numero de giros a la izq que quedan por dar
-  vector<vector<int>> mapa_visitadas;     // Matriz para guardar cuándo se visitó cada casilla
-  int tiempo;                             // Tiempo general en ticks
+  vector<vector<int>> mapa_visitadas;         // Matriz para guardar cuándo se visitó cada casilla
+  int tiempo;                                 // Tiempo general en ticks
+
+  static constexpr int NO_VISITADA = -1;      // Evitar numero magico casilla no visitada
   
 };
 
