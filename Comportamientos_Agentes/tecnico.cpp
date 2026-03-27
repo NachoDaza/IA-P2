@@ -46,24 +46,84 @@ char VisiblePorAlturaT(char casilla, int dif){
     return 'P';
 }
 
-/**
- * @brief Determina la mejor opcion entre las 3 casillas que tiene delante. No tiene en cuenta zapatillas.
- *        Si encuentra un agente en alguna de esas casillas, la descarta.
- * @param i terreno que hay en la posicion 1 de la superficie (45izq)
- * @param c terreno que hay en la posicion 2 de la superficie (justo delante)
- * @param d terreno que hay en la posicion 3 de la superficie (45dch)
- * @param otro_agente entero con posicion del otro agente entre las 3 casillas delanteras (0 si no hay)
- * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
- */
-int VeoCasillaInteresanteT(char i, char c, char d, int otro_agente){
+int ComportamientoTecnico::UltimaVezT(int i, const Sensores &sensores){
 
+  int f0 = sensores.posF;
+  int c0 = sensores.posC;
+
+  if(i == 1){
+    int fi = f0, ci = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fi = f0 - 1; ci = c0 - 1;    break;
+      case noreste:    fi = f0 - 1; ci = c0;        break;
+      case este:       fi = f0 - 1; ci = c0 + 1;    break;
+      case sureste:    fi = f0; ci = c0 + 1;        break;
+      case sur:        fi = f0 + 1; ci = c0 + 1;    break;
+      case suroeste:   fi = f0 + 1; ci = c0;        break;
+      case oeste:      fi = f0 + 1; ci = c0 - 1;    break;
+      case noroeste:   fi = f0; ci = c0 - 1;        break;
+    }
+    return this->mapa_visitadas[fi][ci];
+  }
+  else if(i == 2){
+    int fc = f0, cc = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fc = f0 - 1; cc = c0;        break;
+      case noreste:    fc = f0 - 1; cc = c0 + 1;    break;
+      case este:       fc = f0; cc = c0 + 1;        break;
+      case sureste:    fc = f0 + 1; cc = c0 + 1;    break;
+      case sur:        fc = f0 + 1; cc = c0;        break;
+      case suroeste:   fc = f0 + 1; cc = c0 - 1;    break;
+      case oeste:      fc = f0; cc = c0 - 1;        break;
+      case noroeste:   fc = f0 - 1; cc = c0 - 1;    break;
+    }
+    return this->mapa_visitadas[fc][cc];
+  }
+  else if(i == 3){
+    int fd = f0, cd = c0; 
+    switch (sensores.rumbo){
+      case norte:      fd = f0 - 1; cd = c0 + 1;    break;
+      case noreste:    fd = f0; cd = c0 + 1;        break;
+      case este:       fd = f0 + 1; cd = c0 + 1;    break;
+      case sureste:    fd = f0 + 1; cd = c0;        break;
+      case sur:        fd = f0 + 1; cd = c0 - 1;    break;
+      case suroeste:   fd = f0; cd = c0 - 1;        break;
+      case oeste:      fd = f0 - 1; cd = c0 - 1;    break;
+      case noroeste:   fd = f0 - 1; cd = c0;        break;
+    }
+    return this->mapa_visitadas[fd][cd];
+  }
+  else return NO_VISITADA;
+}
+
+int ComportamientoTecnico::VeoCasillaInteresanteT(char i, char c, char d, int otro_agente, const Sensores &sensores){
+
+  // Prioridad maxima las plantas de tratamiento vacias
   if(c == 'U' && otro_agente != 2) return 2;
   else if(i == 'U' && otro_agente != 1) return 1;
   else if(d == 'U' && otro_agente != 3) return 3;
-  else if(c == 'C' && otro_agente != 2) return 2;
-  else if(i == 'C'&& otro_agente != 1) return 1;
-  else if(d == 'C' && otro_agente != 3) return 3;
-  else return 0;
+
+  // Asigna la ultima vez que se visito cada casilla (-1 no visitada)
+  int ultima_i = UltimaVezT(1, sensores);
+  int ultima_c = UltimaVezT(2, sensores);
+  int ultima_d = UltimaVezT(3, sensores);
+  int prioridad_max = 0;
+  int min_tiempo = 1000;        // CUIDADO
+
+  // Tercera prioridad el camino vacio o casillas de zapatillas (ya tiene) sin visitar o visitado hace mas tiempo
+  if(es_camino(c) && otro_agente != 2 && ultima_c < min_tiempo){
+    min_tiempo = ultima_c;
+    prioridad_max = 2;
+  }
+  if(es_camino(i) && otro_agente != 1 && ultima_i < min_tiempo){
+    min_tiempo = ultima_i;
+    prioridad_max = 1;
+  }
+  if(es_camino(d) && otro_agente != 3 && ultima_d < min_tiempo){
+    min_tiempo = ultima_d;
+    prioridad_max = 3;
+  }
+  return prioridad_max;
 }
 
 /**
@@ -81,6 +141,10 @@ int PosAgenteCercaT(char i, char c, char d){
   else return 0;
 }
 
+bool ComportamientoTecnico::es_camino(unsigned char c) const {
+  return (c == 'C' || c == 'D' || c == 'U');
+}
+
 // =========================================================================
 // NIVEL 0
 // =========================================================================
@@ -91,6 +155,12 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   // El comportamiento de seguir un camino hasta encontrar una planta de T. Residuos
   // Poner el valor de los sensores de vision sobre los mapas.
   ActualizarMapa(sensores);
+
+  // Aumentar el tiempo general
+  tiempo++;
+
+  // Actualizar el tiempo en el que se pasa por la casilla actual
+  mapa_visitadas[sensores.posF][sensores.posC] = tiempo;
 
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
@@ -106,22 +176,14 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
 
   int otro_agente = PosAgenteCercaT(sensores.agentes[1], sensores.agentes[2], sensores.agentes[3]);
 
-  int pos = VeoCasillaInteresanteT(i, c, d, otro_agente);
+  int pos = VeoCasillaInteresanteT(i, c, d, otro_agente, sensores);
   
   switch (pos)
   {
-  case 2:
-    accion = WALK;
-    break;
-  case 1:
-    accion = TURN_SL;
-    break;
-  case 3:
-    accion = TURN_SR;
-    break;
-  default:
-    accion = TURN_SL;         // Por defecto accion base
-    break;
+  case 2:    accion = WALK;    break;
+  case 1:    accion = TURN_SL; break;
+  case 3:    accion = TURN_SR; break;
+  default:   accion = TURN_SL; break;   // Por defecto girar izq
   }
 
   // Devolver la siguiente accion a hacer
@@ -130,17 +192,42 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
 }
 
 // =========================================================================
-// NIVEL 1
+// FUNCIONES AUXILIARES NIVEL 1 TECNICO
 // =========================================================================
 
-/**
- * @brief Comprueba si una celda es de tipo camino transitable.
- * @param c Carácter que representa el tipo de superficie.
- * @return true si es camino ('C'), zapatillas ('D') o meta ('U').
- */
-bool ComportamientoTecnico::es_camino(unsigned char c) const {
-  return (c == 'C' || c == 'D' || c == 'U');
+bool ComportamientoTecnico::EsCasillaExplorableT(unsigned char c){
+
+  return (es_camino(c) || c == 'S' || c == 'X');
 }
+
+int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otro_agente, const Sensores &sensores){
+
+  // Asigna la ultima vez que se visito cada casilla (-1 no visitada)
+  int ultima_i = UltimaVezT(1, sensores);
+  int ultima_c = UltimaVezT(2, sensores);
+  int ultima_d = UltimaVezT(3, sensores);
+  int prioridad_max = 0;
+  int min_tiempo = 1000;        // CUIDADO
+
+  // Segunda prioridad: camino o sendero que hace mas tiempo que no visita o sin visitar
+  if(EsCasillaExplorableT(c) && otro_agente != 2 && ultima_c < min_tiempo){
+    min_tiempo = ultima_c;
+    prioridad_max = 2;
+  }
+  if(EsCasillaExplorableT(i) && otro_agente != 1 && ultima_i < min_tiempo){
+    min_tiempo = ultima_i;
+    prioridad_max = 1;
+  }
+  if(EsCasillaExplorableT(d) && otro_agente != 3 && ultima_d < min_tiempo){
+    min_tiempo = ultima_d;
+    prioridad_max = 3;
+  }
+  return prioridad_max;
+}
+
+// =========================================================================
+// NIVEL 1
+// =========================================================================
 
 /**
  * @brief Comportamiento reactivo del técnico para el Nivel 1.
@@ -148,8 +235,45 @@ bool ComportamientoTecnico::es_camino(unsigned char c) const {
  * @return Acción a realizar.
  */
 Action ComportamientoTecnico::ComportamientoTecnicoNivel_1(Sensores sensores) {
-  return IDLE;
+
+   Action accion = IDLE;
+  // El comportamiento de explorar tantos caminos o senderos como sea posible (nuevos)
+  // Poner el valor de los sensores de vision sobre los mapas y mapaResultado
+  ActualizarMapa(sensores);
+
+  // Aumentar el tiempo general
+  tiempo++;
+
+  // Actualizar el tiempo en el que se pasa por la casilla actual
+  mapa_visitadas[sensores.posF][sensores.posC] = tiempo;
+
+  // Actualizacion de variables de estado
+  if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
+
+  char i = VisiblePorAlturaT(sensores.superficie[1], sensores.cota[1] - sensores.cota[0]);
+  char c = VisiblePorAlturaT(sensores.superficie[2], sensores.cota[2] - sensores.cota[0]);
+  char d = VisiblePorAlturaT(sensores.superficie[3], sensores.cota[3] - sensores.cota[0]);
+
+  int otro_agente = PosAgenteCercaT(sensores.agentes[1], sensores.agentes[2], sensores.agentes[3]);
+
+  int pos = VeoCasillaExplorableT(i, c, d, otro_agente, sensores);
+  
+  switch (pos)
+  {
+  case 2:    accion = WALK;     break;
+  case 1:    accion = TURN_SL;  break;
+  case 3:    accion = TURN_SR;  break;
+  default:   accion = TURN_SL;  break;    // Por defecto gira izq
+  }
+
+  // Devolver la siguiente accion a hacer
+  last_action = accion; 
+  return accion;
 }
+
+// =========================================================================
+// NIVEL 2
+// =========================================================================
 
 /**
  * @brief Comportamiento del técnico para el Nivel 2.

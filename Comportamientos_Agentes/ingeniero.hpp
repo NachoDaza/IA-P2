@@ -26,7 +26,7 @@ public:
     tiene_zapatillas = false;
     giro45Izq = 0;
     tiempo = 0;
-    if(size > 0) mapa_visitadas = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));  // Inicializa a -1 para no visitada
+    if(size > 0) mapa_visitadas = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));      // Inicializa a -1 para no visitada
   }
 
   /**
@@ -149,6 +149,11 @@ protected:
    */
   ubicacion Delante(const ubicacion &actual) const;
 
+  /**
+   * @brief Comprueba si una celda es de tipo transitable por defecto.
+   * @param c Carácter que representa el tipo de superficie.
+   * @return true si es camino ('C'), zapatillas ('D') o meta ('U').
+   */
   bool es_camino(unsigned char c) const;
 
   /**
@@ -157,13 +162,11 @@ protected:
  */
   void PintaPlan(const list<Action> &plan);
 
-
 /**
  * @brief Imprime las coordenadas y operaciones de un plan de tubería.
  * @param plan  Lista de pasos (fila, columna, operación).
  */
   void PintaPlan(const list<Paso> &plan);
-
 
   /**
  * @brief Convierte un plan de acciones en una lista de casillas para
@@ -208,8 +211,28 @@ private:
   */
   int VeoCasillaInteresanteI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores);
 
+  /**
+   * @brief Comprueba si una casilla es Explorable en nivel 1 (sendero o camino, acepta tambien D, U, X)
+   * @param c tipo de terreno de la casilla a comprobar
+   * @return true si la casilla es camino o sendero, false en caso contrario
+   */
+  bool EsCasillaExplorableI(unsigned char c);
+
+  /**
+  * @brief Determina la mejor opcion entre las 3 casillas que tiene delante. Si encuentra
+  *        otro agente en alguna de las opciones, esa la descarta.
+  * @param i terreno que hay en la posicion 1 de la superficie (45izq)
+  * @param c terreno que hay en la posicion 2 de la superficie (justo delante)
+  * @param d terreno que hay en la posicion 3 de la superficie (45dch)
+  * @param zap indica si estoy en posesion de las zapatillas
+  * @param otro_agente entero con posicion del otro agente entre las 3 casillas delanteras (0 si no hay)
+  * @param sensores
+  * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
+  */
+  int VeoCasillaExplorableI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores);
+
   // =========================================================================
-  // VARIABLES DE ESTADO (PUEDEN SER EXTENDIDAS POR EL ALUMNO)
+  // VARIABLES DE ESTADO 
   // =========================================================================
 
   Action last_action;               // Almacena la ultima acccion ejecutada
@@ -219,6 +242,7 @@ private:
   int tiempo;                                 // Tiempo general en ticks
 
   static constexpr int NO_VISITADA = -1;      // Evitar numero magico casilla no visitada
+  static constexpr char NO_EXPLORADA = '?';   // Evitar char magico casilla no explorada
   
 };
 
