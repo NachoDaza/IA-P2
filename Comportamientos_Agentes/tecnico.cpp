@@ -63,7 +63,8 @@ int ComportamientoTecnico::NVisitasT(int i, const Sensores &sensores){
       case oeste:      fi = f0 + 1; ci = c0 - 1;    break;
       case noroeste:   fi = f0; ci = c0 - 1;        break;
     }
-    return this->mapa_visitadas[fi][ci];
+    if(EsCasillaTransitableLevel0(fi, ci, tiene_zapatillas)) return this->mapa_visitadas[fi][ci];
+    else return NO_VISITADA;
   }
   else if(i == 2){
     int fc = f0, cc = c0; 
@@ -77,7 +78,8 @@ int ComportamientoTecnico::NVisitasT(int i, const Sensores &sensores){
       case oeste:      fc = f0; cc = c0 - 1;        break;
       case noroeste:   fc = f0 - 1; cc = c0 - 1;    break;
     }
-    return this->mapa_visitadas[fc][cc];
+    if(EsCasillaTransitableLevel0(fc, cc, tiene_zapatillas)) return this->mapa_visitadas[fc][cc];
+    else return NO_VISITADA;
   }
   else if(i == 3){
     int fd = f0, cd = c0; 
@@ -91,7 +93,8 @@ int ComportamientoTecnico::NVisitasT(int i, const Sensores &sensores){
       case oeste:      fd = f0 - 1; cd = c0 - 1;    break;
       case noroeste:   fd = f0 - 1; cd = c0;        break;
     }
-    return this->mapa_visitadas[fd][cd];
+    if(EsCasillaTransitableLevel0(fd, cd, tiene_zapatillas)) return this->mapa_visitadas[fd][cd];
+    else return NO_VISITADA;
   }
   else return NO_VISITADA;
 }
