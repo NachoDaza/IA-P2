@@ -48,7 +48,7 @@ char VisiblePorAlturaI(char casilla, int dif, bool zap){
     return 'P';
 }
 
-int ComportamientoIngeniero::UltimaVezI(int i, const Sensores &sensores){
+int ComportamientoIngeniero::NVisitasI(int i, const Sensores &sensores){
 
   int f0 = sensores.posF;
   int c0 = sensores.posC;
@@ -112,26 +112,37 @@ int ComportamientoIngeniero::VeoCasillaInteresanteI(char i, char c, char d, bool
     else if(d == 'D' && otro_agente != 3) return 3;
   }
 
-  // Asigna la ultima vez que se visito cada casilla (-1 no visitada)
-  int ultima_i = UltimaVezI(1, sensores);
-  int ultima_c = UltimaVezI(2, sensores);
-  int ultima_d = UltimaVezI(3, sensores);
+  // Asigna el numero de veces que ha visitado cada casilla (0 no visitada)
+  int visitas_i = NVisitasI(1, sensores);
+  int visitas_c = NVisitasI(2, sensores);
+  int visitas_d = NVisitasI(3, sensores);
   int prioridad_max = 0;
-  int min_tiempo = 1000;        // CUIDADO
+  float menor_peso = 1000;        // CUIDADO
 
-  // Tercera prioridad el camino vacio o casillas de zapatillas (ya tiene) sin visitar o visitado hace mas tiempo
-  if(es_camino(c) && otro_agente != 2 && ultima_c < min_tiempo){
-    min_tiempo = ultima_c;
+  // Heuristica para dar mas peso a la casilla central que a las diagonales (no requiere girar)
+  float peso_i = visitas_i * 1.2;
+  float peso_c = visitas_c * 1.0;
+  float peso_d = visitas_d * 1.2;
+
+  // Tercera prioridad el camino vacio o casillas de zapatillas (ya tiene) sin visitar 
+  if(es_camino(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
+  if(es_camino(i) && otro_agente != 1 && visitas_i == NO_VISITADA) return 1;
+  if(es_camino(d) && otro_agente != 3 && visitas_d == NO_VISITADA) return 3;
+
+  // Cuarta prioridad idem que tercera pero menos veces visitada
+  if(es_camino(c) && otro_agente != 2 && peso_c < menor_peso){
+    menor_peso = peso_c;
     prioridad_max = 2;
   }
-  if(es_camino(i) && otro_agente != 1 && ultima_i < min_tiempo){
-    min_tiempo = ultima_i;
+  if(es_camino(i) && otro_agente != 1 && peso_i < menor_peso){
+    menor_peso = peso_i;
     prioridad_max = 1;
   }
-  if(es_camino(d) && otro_agente != 3 && ultima_d < min_tiempo){
-    min_tiempo = ultima_d;
+  if(es_camino(d) && otro_agente != 3 && peso_d < menor_peso){
+    menor_peso = peso_d;
     prioridad_max = 3;
   }
+
   return prioridad_max;
 }
 
@@ -166,12 +177,6 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
   // Poner el valor de los sensores de vision sobre los mapas.
   ActualizarMapa(sensores);
 
-  // Aumentar el tiempo general
-  tiempo++;
-
-  // Actualizar el tiempo en el que se pasa por la casilla actual
-  mapa_visitadas[sensores.posF][sensores.posC] = tiempo;
-
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
 
@@ -194,6 +199,11 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
   case 1:    accion = TURN_SL;  break;
   case 3:    accion = TURN_SR;  break;
   default:   accion = TURN_SL;  break;    // Por defecto gira izq
+  }
+
+  // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla
+  if(accion == WALK){
+    mapa_visitadas[sensores.posF][sensores.posC]++;
   }
 
   // Devolver la siguiente accion a hacer
@@ -220,26 +230,38 @@ int ComportamientoIngeniero::VeoCasillaExplorableI(char i, char c, char d, bool 
     else if(d == 'D' && otro_agente != 3) return 3;
   }
 
-  // Asigna la ultima vez que se visito cada casilla (-1 no visitada)
-  int ultima_i = UltimaVezI(1, sensores);
-  int ultima_c = UltimaVezI(2, sensores);
-  int ultima_d = UltimaVezI(3, sensores);
-  int prioridad_max = 0;
-  int min_tiempo = 1000;        // CUIDADO
+  // Asigna el numero de veces que ha visitado cada casilla (0 no visitada)
+  int visitas_i = NVisitasI(1, sensores);
+  int visitas_c = NVisitasI(2, sensores);
+  int visitas_d = NVisitasI(3, sensores);
 
-  // Segunda prioridad: camino o sendero que hace mas tiempo que no visita o sin visitar
-  if(EsCasillaExplorableI(c) && otro_agente != 2 && ultima_c < min_tiempo){
-    min_tiempo = ultima_c;
+  int prioridad_max = 0;
+  float menor_peso = 1000;        // CUIDADO
+
+  // Heuristica para dar mas peso a la casilla central que a las diagonales (no requiere girar)
+  float peso_i = visitas_i * 1.2;
+  float peso_c = visitas_c * 1.0;
+  float peso_d = visitas_d * 1.2;
+
+  // Primera prioridad: casilla no visitada
+  if(EsCasillaExplorableI(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
+  if(EsCasillaExplorableI(i) && otro_agente != 1 && visitas_i == NO_VISITADA) return 1;
+  if(EsCasillaExplorableI(d) && otro_agente != 3 && visitas_d == NO_VISITADA) return 3;
+
+  // Segunda prioridad: camino o sendero que se ha visitado menos veces
+  if(EsCasillaExplorableI(c) && otro_agente != 2 && peso_c < menor_peso){
+    menor_peso = peso_c;
     prioridad_max = 2;
   }
-  if(EsCasillaExplorableI(i) && otro_agente != 1 && ultima_i < min_tiempo){
-    min_tiempo = ultima_i;
+  if(EsCasillaExplorableI(i) && otro_agente != 1 && peso_i < menor_peso){
+    menor_peso = peso_i;
     prioridad_max = 1;
   }
-  if(EsCasillaExplorableI(d) && otro_agente != 3 && ultima_d < min_tiempo){
-    min_tiempo = ultima_d;
+  if(EsCasillaExplorableI(d) && otro_agente != 3 && peso_d < menor_peso){
+    menor_peso = peso_d;
     prioridad_max = 3;
   }
+
   return prioridad_max;
 }
 // =========================================================================
@@ -258,12 +280,6 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
   // Poner el valor de los sensores de vision sobre los mapas y mapaResultado
   ActualizarMapa(sensores);
 
-  // Aumentar el tiempo general
-  tiempo++;
-
-  // Actualizar el tiempo en el que se pasa por la casilla actual
-  mapa_visitadas[sensores.posF][sensores.posC] = tiempo;
-
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
 
@@ -281,6 +297,11 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
   case 1:    accion = TURN_SL;  break;
   case 3:    accion = TURN_SR;  break;
   default:   accion = TURN_SL;  break;    // Por defecto gira izq
+  }
+
+  // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla
+  if(accion == WALK){
+    mapa_visitadas[sensores.posF][sensores.posC]++;
   }
 
   // Devolver la siguiente accion a hacer
