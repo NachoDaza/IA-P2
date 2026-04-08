@@ -110,10 +110,9 @@ int ComportamientoTecnico::VeoCasillaInteresanteT(char i, char c, char d, int ot
   int prioridad_max = 0;
   float menor_peso = 1000;        // CUIDADO
 
-  // Heuristica para dar mas peso a la casilla central que a las diagonales (no requiere girar)
-  float peso_i = visitas_i * 1.2;
+  float peso_i = visitas_i * 1.0;
   float peso_c = visitas_c * 1.0;
-  float peso_d = visitas_d * 1.2;
+  float peso_d = visitas_d * 1.0;
 
   // Tercera prioridad el camino vacio o casillas de zapatillas (ya tiene) sin visitar 
   if(es_camino(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
@@ -269,12 +268,11 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
   int prioridad_max = 0;
   float menor_peso = 1000;        // CUIDADO
 
-  // Heuristica para dar mas peso a la casilla central que a las diagonales (no requiere girar)
   // Aquí la heuristica es mas dura para penalizar mas las casillas visitadas
   // Se tiene en cuenta tambien la marca temporal
-  float peso_i = visitas_i * 1.5 + (contador_tiempo - MarcaTemporalT(1, sensores)) * 0.1f;
-  float peso_c = visitas_c * 1.0 + (contador_tiempo - MarcaTemporalT(2, sensores)) * 0.1f;
-  float peso_d = visitas_d * 1.5 + (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.1f;
+  float peso_i = visitas_i * 1.0 - (contador_tiempo - MarcaTemporalT(1, sensores)) * 1.2f;
+  float peso_c = visitas_c * 1.0 - (contador_tiempo - MarcaTemporalT(2, sensores)) * 1.2f;
+  float peso_d = visitas_d * 1.0 - (contador_tiempo - MarcaTemporalT(3, sensores)) * 1.2f;
 
   // Primera prioridad: casilla no visitada
   if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
