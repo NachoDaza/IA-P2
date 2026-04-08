@@ -65,8 +65,7 @@ int ComportamientoIngeniero::NVisitasI(int i, const Sensores &sensores){
       case oeste:      fi = f0 + 1; ci = c0 - 1;    break;
       case noroeste:   fi = f0; ci = c0 - 1;        break;
     }
-    if(EsCasillaTransitableLevel0(fi, ci, tiene_zapatillas)) return this->mapa_visitadas[fi][ci];
-    else return NO_VISITADA;
+    return this->mapa_visitadas[fi][ci];
   }
   else if(i == 2){
     int fc = f0, cc = c0; 
@@ -80,8 +79,7 @@ int ComportamientoIngeniero::NVisitasI(int i, const Sensores &sensores){
       case oeste:      fc = f0; cc = c0 - 1;        break;
       case noroeste:   fc = f0 - 1; cc = c0 - 1;    break;
     }
-    if(EsCasillaTransitableLevel0(fc, cc, tiene_zapatillas)) return this->mapa_visitadas[fc][cc];
-    else return NO_VISITADA;
+    return this->mapa_visitadas[fc][cc];
   }
   else if(i == 3){
     int fd = f0, cd = c0; 
@@ -95,8 +93,7 @@ int ComportamientoIngeniero::NVisitasI(int i, const Sensores &sensores){
       case oeste:      fd = f0 - 1; cd = c0 - 1;    break;
       case noroeste:   fd = f0 - 1; cd = c0;        break;
     }
-    if(EsCasillaTransitableLevel0(fd, cd, tiene_zapatillas)) return this->mapa_visitadas[fd][cd];
-    else return NO_VISITADA;
+    return this->mapa_visitadas[fd][cd];
   }
   else return NO_VISITADA;
 }
@@ -224,6 +221,56 @@ bool ComportamientoIngeniero::EsCasillaExplorableI(unsigned char c){
   return (es_camino(c) || c == 'S' || c == 'X');
 }
 
+int ComportamientoIngeniero::MarcaTemporalI(int i, const Sensores &sensores){
+
+  int f0 = sensores.posF;
+  int c0 = sensores.posC;
+
+  if(i == 1){
+    int fi = f0, ci = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fi = f0 - 1; ci = c0 - 1;    break;
+      case noreste:    fi = f0 - 1; ci = c0;        break;
+      case este:       fi = f0 - 1; ci = c0 + 1;    break;
+      case sureste:    fi = f0; ci = c0 + 1;        break;
+      case sur:        fi = f0 + 1; ci = c0 + 1;    break;
+      case suroeste:   fi = f0 + 1; ci = c0;        break;
+      case oeste:      fi = f0 + 1; ci = c0 - 1;    break;
+      case noroeste:   fi = f0; ci = c0 - 1;        break;
+    }
+    return this->mapa_temporal[fi][ci];
+  }
+  else if(i == 2){
+    int fc = f0, cc = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fc = f0 - 1; cc = c0;        break;
+      case noreste:    fc = f0 - 1; cc = c0 + 1;    break;
+      case este:       fc = f0; cc = c0 + 1;        break;
+      case sureste:    fc = f0 + 1; cc = c0 + 1;    break;
+      case sur:        fc = f0 + 1; cc = c0;        break;
+      case suroeste:   fc = f0 + 1; cc = c0 - 1;    break;
+      case oeste:      fc = f0; cc = c0 - 1;        break;
+      case noroeste:   fc = f0 - 1; cc = c0 - 1;    break;
+    }
+    return this->mapa_temporal[fc][cc];
+  }
+  else if(i == 3){
+    int fd = f0, cd = c0; 
+    switch (sensores.rumbo){
+      case norte:      fd = f0 - 1; cd = c0 + 1;    break;
+      case noreste:    fd = f0; cd = c0 + 1;        break;
+      case este:       fd = f0 + 1; cd = c0 + 1;    break;
+      case sureste:    fd = f0 + 1; cd = c0;        break;
+      case sur:        fd = f0 + 1; cd = c0 - 1;    break;
+      case suroeste:   fd = f0; cd = c0 - 1;        break;
+      case oeste:      fd = f0 - 1; cd = c0 - 1;    break;
+      case noroeste:   fd = f0 - 1; cd = c0;        break;
+    }
+    return this->mapa_temporal[fd][cd];
+  }
+  else return NO_VISITADA;
+}
+
 int ComportamientoIngeniero::VeoCasillaExplorableI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores){
 
   // Prioridad maxima las zapatillas si no las lleva (permite explorar mas)
@@ -242,9 +289,11 @@ int ComportamientoIngeniero::VeoCasillaExplorableI(char i, char c, char d, bool 
   float menor_peso = 1000;        // CUIDADO
 
   // Heuristica para dar mas peso a la casilla central que a las diagonales (no requiere girar)
-  float peso_i = visitas_i * 1.2;
-  float peso_c = visitas_c * 1.0;
-  float peso_d = visitas_d * 1.2;
+  // Aquí la heuristica es mas dura para penalizar mas las casillas visitadas
+  // Se tiene en cuenta tambien la marca temporal
+  float peso_i = visitas_i * 1.5 + (contador_tiempo - MarcaTemporalI(1, sensores)) * 0.1f;
+  float peso_c = visitas_c * 1.0 + (contador_tiempo - MarcaTemporalI(2, sensores)) * 0.1f;
+  float peso_d = visitas_d * 1.5 + (contador_tiempo - MarcaTemporalI(3, sensores)) * 0.1f;
 
   // Primera prioridad: casilla no visitada
   if(EsCasillaExplorableI(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
@@ -283,6 +332,9 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
   // Poner el valor de los sensores de vision sobre los mapas y mapaResultado
   ActualizarMapa(sensores);
 
+  // Incrementa los ticks de tiempo
+  contador_tiempo++;
+
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
 
@@ -302,9 +354,10 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
   default:   accion = TURN_SL;  break;    // Por defecto gira izq
   }
 
-  // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla
+  // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla y la marca temporal
   if(accion == WALK){
     mapa_visitadas[sensores.posF][sensores.posC]++;
+    mapa_temporal[sensores.posF][sensores.posC] = contador_tiempo;
   }
 
   // Devolver la siguiente accion a hacer
@@ -547,13 +600,6 @@ void ComportamientoIngeniero::ActualizarMapa(Sensores sensores)
   }
 }
 
-/**
- * @brief Determina si una casilla es transitable para el ingeniero.
- * @param f Fila de la casilla.
- * @param c Columna de la casilla.
- * @param tieneZapatillas Indica si el agente posee las zapatillas.
- * @return true si la casilla es transitable (no es muro ni precipicio).
- */
 bool ComportamientoIngeniero::EsCasillaTransitableLevel0(int f, int c, bool tieneZapatillas)
 {
   if (f < 0 || f >= mapaResultado.size() || c < 0 || c >= mapaResultado[0].size())

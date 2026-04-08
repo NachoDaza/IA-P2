@@ -26,6 +26,8 @@ public:
     tiene_zapatillas = false;
     giro45Izq = 0;
     if(size > 0) mapa_visitadas = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));      // Inicializa a 0 para no visitada
+    contador_tiempo = 0;
+    if(size > 0) mapa_temporal = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));
   }
 
   /**
@@ -198,6 +200,14 @@ private:
   int NVisitasI(int i, const Sensores &sensores);
 
   /**
+  * @brief Devuelve un entero con el numero de ticks temporales en el que se visito la casilla
+  * @param i casilla del cono que se quiere obtener (i = 1, c = 2, d = 3...)
+  * @param sensores
+  * @return entero con el numero de ticks temporales de la ultima vez que se visito la casilla, 0 para no visitada
+  */
+  int MarcaTemporalI(int i, const Sensores &sensores);
+
+  /**
   * @brief Determina la mejor opcion entre las 3 casillas que tiene delante. Si encuentra
   *        otro agente en alguna de las opciones, esa la descarta.
   * @param i terreno que hay en la posicion 1 de la superficie (45izq)
@@ -239,6 +249,8 @@ private:
   bool tiene_zapatillas;            // Indica si el agente tiene las zapatillas
   int giro45Izq;                    // Indica el numero de giros a la izq que quedan por dar
   vector<vector<int>> mapa_visitadas;         // Matriz para guardar cuantas veces se visita cada casilla
+  vector<vector<int>> mapa_temporal;          // Matriz para guardar cuanto hace que se visito una casilla
+  int contador_tiempo;                        // Ticks de tiempo
 
   static constexpr int NO_VISITADA = 0;      // Evitar numero magico casilla no visitada
   static constexpr char NO_EXPLORADA = '?';   // Evitar char magico casilla no explorada
