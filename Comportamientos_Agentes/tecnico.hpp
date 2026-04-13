@@ -222,9 +222,9 @@ private:
   int VeoCasillaInteresanteT(char i, char c, char d, int otro_agente, const Sensores &sensores);
 
   /**
-   * @brief Comprueba si una casilla es Explorable en nivel 1 (sendero o camino, acepta tambien D, U, X)
+   * @brief Comprueba si una casilla es Explorable en nivel 1 (sendero o camino, acepta tambien D, U, X, H, A)
    * @param c tipo de terreno de la casilla a comprobar
-   * @return true si la casilla es camino o sendero, false en caso contrario
+   * @return true si la casilla es transitable, false en caso contrario
    */
   bool EsCasillaExplorableT(unsigned char c);
 
@@ -240,6 +240,14 @@ private:
   * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
   */
   int VeoCasillaExplorableT(char i, char c, char d, int otro_agente, const Sensores &sensores);
+
+      /**
+   * @brief Aplica el coste segun energia de acceder a esa casilla
+   * @param f float con el peso actual (interes) de la casilla
+   * @param i entero con la posicion de la casilla, 1 para diagonal izquierda, 2 central y 3 diagonal derecha
+   * @param x char con el tipo de casilla actual
+   */
+  void AplicarCosteT(float f, int i, char x);
 
   // =========================================================================
   // VARIABLES DE ESTADO 

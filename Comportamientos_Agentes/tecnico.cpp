@@ -206,7 +206,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
 
 bool ComportamientoTecnico::EsCasillaExplorableT(unsigned char c){
 
-  return (es_camino(c) || c == 'S' || c == 'X');
+  return (es_camino(c) || c == 'S' || c == 'X' || c == 'H' || c == 'A');
 }
 
 int ComportamientoTecnico::MarcaTemporalT(int i, const Sensores &sensores){
@@ -259,6 +259,28 @@ int ComportamientoTecnico::MarcaTemporalT(int i, const Sensores &sensores){
   else return NO_VISITADA;
 }
 
+void ComportamientoTecnico::AplicarCosteT(float f, int i, char x){
+  
+  // Casilla central
+  if(i == 2){
+    switch(x){
+      case 'A':   f = f + 60;    break;
+      case 'H':   f = f + 6;    break;
+      case 'S':   f = f + 3;    break;
+      default:    f = f + 1;    break;
+    }
+  }
+  // Casilla diagonal giro + andar
+  else{
+    switch(x){
+      case 'A':   f = f + 5 + 60;    break;
+      case 'H':   f = f + 2 + 6;    break;
+      case 'S':   f = f + 1 + 3;    break;
+      default:    f = f + 1 + 1;    break;
+    }
+  }
+}
+
 int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otro_agente, const Sensores &sensores){
 
   // Asigna el numero de veces que se ha visitado cada casilla (0 no visitada)
@@ -268,18 +290,39 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
   int prioridad_max = 0;
   float menor_peso = 1000;        // CUIDADO
 
-  // Aquí la heuristica es mas dura para penalizar mas las casillas visitadas
+  // Aquí la heuristica es mas dura para penalizar mas las casillas visitadas 
   // Se tiene en cuenta tambien la marca temporal
-  float peso_i = visitas_i * 1.0 - (contador_tiempo - MarcaTemporalT(1, sensores)) * 1.2f;
-  float peso_c = visitas_c * 1.0 - (contador_tiempo - MarcaTemporalT(2, sensores)) * 1.2f;
-  float peso_d = visitas_d * 1.0 - (contador_tiempo - MarcaTemporalT(3, sensores)) * 1.2f;
+  float peso_i = visitas_i * 1.2 - (contador_tiempo - MarcaTemporalT(1, sensores)) * 2.0f;
+  float peso_c = visitas_c * 1.0 - (contador_tiempo - MarcaTemporalT(2, sensores)) * 2.0f;
+  float peso_d = visitas_d * 1.2 - (contador_tiempo - MarcaTemporalT(3, sensores)) * 2.0f;
 
-  // Primera prioridad: casilla no visitada
-  if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
-  if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA) return 1;
-  if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA) return 3;
+  // Se tiene en cuenta el coste por tipo de casilla
+  AplicarCosteT(peso_i, 1, sensores.superficie[0]);
+  AplicarCosteT(peso_c, 2, sensores.superficie[0]);
+  AplicarCosteT(peso_d, 3, sensores.superficie[0]);
+  
 
-  // Segunda prioridad: camino o sendero que se ha visitado menos veces
+  // Primera prioridad: casilla D, U, C, X no visitada
+  if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA && (es_camino(c) || c == 'X')) return 2;
+  if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && (es_camino(i) || i == 'X')) return 1;
+  if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && (es_camino(d) || d == 'X')) return 3;
+
+  // Segunda prioridad: casilla S no visitada
+  if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA && c == 'S') return 2;
+  if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'S') return 1;
+  if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'S') return 3;
+
+  // Tercera prioridad: casilla H no visitada
+  if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA && c == 'H') return 2;
+  if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'H') return 1;
+  if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'H') return 3;
+
+  // Cuarta prioridad: casilla A no visitada
+  if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA && c == 'A') return 2;
+  if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'A') return 1;
+  if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'A') return 3;
+
+  // Quinta prioridad: C, D, U, X, S o H que se ha visitado menos veces contando energia
   if(EsCasillaExplorableT(c) && otro_agente != 2 && peso_c < menor_peso){
     menor_peso = peso_c;
     prioridad_max = 2;
