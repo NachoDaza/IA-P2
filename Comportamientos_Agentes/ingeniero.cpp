@@ -99,37 +99,88 @@ int ComportamientoIngeniero::NVisitasI(int i, const Sensores &sensores){
   else return NO_VISITADA;
 }
 
+int ComportamientoIngeniero::MarcaTemporalI(int i, const Sensores &sensores){
+
+  int f0 = sensores.posF;
+  int c0 = sensores.posC;
+
+  if(i == 1){
+    int fi = f0, ci = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fi = f0 - 1; ci = c0 - 1;    break;
+      case noreste:    fi = f0 - 1; ci = c0;        break;
+      case este:       fi = f0 - 1; ci = c0 + 1;    break;
+      case sureste:    fi = f0; ci = c0 + 1;        break;
+      case sur:        fi = f0 + 1; ci = c0 + 1;    break;
+      case suroeste:   fi = f0 + 1; ci = c0;        break;
+      case oeste:      fi = f0 + 1; ci = c0 - 1;    break;
+      case noroeste:   fi = f0; ci = c0 - 1;        break;
+    }
+    return this->mapa_temporal[fi][ci];
+  }
+  else if(i == 2){
+    int fc = f0, cc = c0; 
+    switch (sensores.rumbo) {
+      case norte:      fc = f0 - 1; cc = c0;        break;
+      case noreste:    fc = f0 - 1; cc = c0 + 1;    break;
+      case este:       fc = f0; cc = c0 + 1;        break;
+      case sureste:    fc = f0 + 1; cc = c0 + 1;    break;
+      case sur:        fc = f0 + 1; cc = c0;        break;
+      case suroeste:   fc = f0 + 1; cc = c0 - 1;    break;
+      case oeste:      fc = f0; cc = c0 - 1;        break;
+      case noroeste:   fc = f0 - 1; cc = c0 - 1;    break;
+    }
+    return this->mapa_temporal[fc][cc];
+  }
+  else if(i == 3){
+    int fd = f0, cd = c0; 
+    switch (sensores.rumbo){
+      case norte:      fd = f0 - 1; cd = c0 + 1;    break;
+      case noreste:    fd = f0; cd = c0 + 1;        break;
+      case este:       fd = f0 + 1; cd = c0 + 1;    break;
+      case sureste:    fd = f0 + 1; cd = c0;        break;
+      case sur:        fd = f0 + 1; cd = c0 - 1;    break;
+      case suroeste:   fd = f0; cd = c0 - 1;        break;
+      case oeste:      fd = f0 - 1; cd = c0 - 1;    break;
+      case noroeste:   fd = f0 - 1; cd = c0;        break;
+    }
+    return this->mapa_temporal[fd][cd];
+  }
+  else return NO_VISITADA;
+}
+
 int ComportamientoIngeniero::VeoCasillaInteresanteI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores){
 
   // Prioridad maxima las plantas de tratamiento vacias
   if(c == 'U' && otro_agente != 2) return 2;
-  else if(i == 'U' && otro_agente != 1) return 1;
-  else if(d == 'U' && otro_agente != 3) return 3;
+  if(i == 'U' && otro_agente != 1) return 1;
+  if(d == 'U' && otro_agente != 3) return 3;
 
   // Segunda prioridad las zapatillas si no las lleva
-  else if(!zap){
+  if(!zap){
     if(c == 'D' && otro_agente != 2) return 2;
-    else if(i == 'D' && otro_agente != 1) return 1;
-    else if(d == 'D' && otro_agente != 3) return 3;
+    if(i == 'D' && otro_agente != 1) return 1;
+    if(d == 'D' && otro_agente != 3) return 3;
   }
 
   // Asigna el numero de veces que ha visitado cada casilla (0 no visitada)
   int visitas_i = NVisitasI(1, sensores);
   int visitas_c = NVisitasI(2, sensores);
   int visitas_d = NVisitasI(3, sensores);
-  int prioridad_max = 0;
-  float menor_peso = 1000;        // CUIDADO
 
-  float peso_i = visitas_i * 1.0;
-  float peso_c = visitas_c * 1.0;
-  float peso_d = visitas_d * 1.0;
+  int prioridad_max = 0;
+  float menor_peso =  std::numeric_limits<float>::max();
+
+  float peso_i = visitas_i * 1.2f - (contador_tiempo - MarcaTemporalI(1, sensores)) * 0.5f;
+  float peso_c = visitas_c * 1.0f - (contador_tiempo - MarcaTemporalI(2, sensores)) * 0.5f;
+  float peso_d = visitas_d * 1.2f - (contador_tiempo - MarcaTemporalI(3, sensores)) * 0.5f;
 
   // Tercera prioridad el camino vacio o casillas de zapatillas (ya tiene) sin visitar 
   if(es_camino(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
   if(es_camino(i) && otro_agente != 1 && visitas_i == NO_VISITADA) return 1;
   if(es_camino(d) && otro_agente != 3 && visitas_d == NO_VISITADA) return 3;
 
-  // Cuarta prioridad idem que tercera pero menos veces visitada
+  // Cuarta prioridad idem que tercera pero menos veces visitada y marca temporal mas antigua
   if(es_camino(c) && otro_agente != 2 && peso_c < menor_peso){
     menor_peso = peso_c;
     prioridad_max = 2;
@@ -204,9 +255,10 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
   default:   accion = TURN_SL;  break;    // Por defecto gira izq
   }
 
-  // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla
+  // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla y actualizo marca temporal
   if(accion == WALK){
     mapa_visitadas[sensores.posF][sensores.posC]++;
+    mapa_temporal[sensores.posF][sensores.posC] = contador_tiempo;
   }
 
   // Devolver la siguiente accion a hacer
@@ -222,56 +274,6 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
 bool ComportamientoIngeniero::EsCasillaExplorableI(unsigned char c){
 
   return (es_camino(c) || c == 'S' || c == 'X' || c == 'H' || c == 'A');
-}
-
-int ComportamientoIngeniero::MarcaTemporalI(int i, const Sensores &sensores){
-
-  int f0 = sensores.posF;
-  int c0 = sensores.posC;
-
-  if(i == 1){
-    int fi = f0, ci = c0; 
-    switch (sensores.rumbo) {
-      case norte:      fi = f0 - 1; ci = c0 - 1;    break;
-      case noreste:    fi = f0 - 1; ci = c0;        break;
-      case este:       fi = f0 - 1; ci = c0 + 1;    break;
-      case sureste:    fi = f0; ci = c0 + 1;        break;
-      case sur:        fi = f0 + 1; ci = c0 + 1;    break;
-      case suroeste:   fi = f0 + 1; ci = c0;        break;
-      case oeste:      fi = f0 + 1; ci = c0 - 1;    break;
-      case noroeste:   fi = f0; ci = c0 - 1;        break;
-    }
-    return this->mapa_temporal[fi][ci];
-  }
-  else if(i == 2){
-    int fc = f0, cc = c0; 
-    switch (sensores.rumbo) {
-      case norte:      fc = f0 - 1; cc = c0;        break;
-      case noreste:    fc = f0 - 1; cc = c0 + 1;    break;
-      case este:       fc = f0; cc = c0 + 1;        break;
-      case sureste:    fc = f0 + 1; cc = c0 + 1;    break;
-      case sur:        fc = f0 + 1; cc = c0;        break;
-      case suroeste:   fc = f0 + 1; cc = c0 - 1;    break;
-      case oeste:      fc = f0; cc = c0 - 1;        break;
-      case noroeste:   fc = f0 - 1; cc = c0 - 1;    break;
-    }
-    return this->mapa_temporal[fc][cc];
-  }
-  else if(i == 3){
-    int fd = f0, cd = c0; 
-    switch (sensores.rumbo){
-      case norte:      fd = f0 - 1; cd = c0 + 1;    break;
-      case noreste:    fd = f0; cd = c0 + 1;        break;
-      case este:       fd = f0 + 1; cd = c0 + 1;    break;
-      case sureste:    fd = f0 + 1; cd = c0;        break;
-      case sur:        fd = f0 + 1; cd = c0 - 1;    break;
-      case suroeste:   fd = f0; cd = c0 - 1;        break;
-      case oeste:      fd = f0 - 1; cd = c0 - 1;    break;
-      case noroeste:   fd = f0 - 1; cd = c0;        break;
-    }
-    return this->mapa_temporal[fd][cd];
-  }
-  else return NO_VISITADA;
 }
 
 int ComportamientoIngeniero::CosteWalkCasillaI(char x){
