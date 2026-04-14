@@ -242,14 +242,6 @@ private:
   int VeoCasillaExplorableT(char i, char c, char d, int otro_agente, const Sensores &sensores);
 
   /**
-  * @brief Aplica el coste segun accion y casilla actual
-  * @param f float con el peso actual (interes) de la casilla
-  * @param i entero con la posicion de la casilla, 1 para diagonal izquierda, 2 central y 3 diagonal derecha
-  * @param x char con el tipo de casilla actual
-  */
-  void AplicarCosteAccionT(float &f, int i, char x);
-
-  /**
   * @brief Devuelve el coste minimo de pasar por casilla x
   * @param x char con el tipo de casilla 
   * @return entero con el coste minimo de pasar por dicha casilla
