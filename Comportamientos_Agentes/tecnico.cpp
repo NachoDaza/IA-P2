@@ -268,15 +268,15 @@ void ComportamientoTecnico::AplicarCosteAccionT(float &f, int i, char x){
   
   // Casilla central
   if(i == 2){
-    f = f + CosteWalkCasillaT(x) * 0.01f;
+    f = f + CosteWalkCasillaT(x);
   }
   // Casilla diagonal giro + andar
   else{
     switch(x){
-      case 'A':   f = f + 5 * 0.01f;    break;
-      case 'H':   f = f + 2 * 0.01f;    break;
-      case 'S':   f = f + 1 * 0.01f;    break;
-      default:    f = f + 1 * 0.01f;    break;
+      case 'A':   f = f + CosteGiroCasillaT(x) + CosteWalkCasillaT(x);    break;
+      case 'H':   f = f + CosteGiroCasillaT(x) + CosteWalkCasillaT(x);    break;
+      case 'S':   f = f + CosteGiroCasillaT(x) + CosteWalkCasillaT(x);    break;
+      default:    f = f + CosteGiroCasillaT(x) + CosteWalkCasillaT(x);    break;
     }
   }
 }
@@ -288,6 +288,18 @@ int ComportamientoTecnico::CosteWalkCasillaT(char x){
     case 'A':   coste = 60;   break;
     case 'H':   coste = 6;    break;
     case 'S':   coste = 3;    break;
+    default:    coste = 1;    break;
+  }
+  return coste;
+}
+
+int ComportamientoTecnico::CosteGiroCasillaT(char x){
+
+  int coste = 0;
+  switch(x){
+    case 'A':   coste = 5;   break;
+    case 'H':   coste = 2;    break;
+    case 'S':   coste = 1;    break;
     default:    coste = 1;    break;
   }
   return coste;
@@ -311,11 +323,10 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
   float peso_d = visitas_d * 1.2f - (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.8f;
 
   // Se tiene en cuenta el coste por accion en la casilla actual
-  /*
   AplicarCosteAccionT(peso_i, 1, sensores.superficie[0]);
   AplicarCosteAccionT(peso_c, 2, sensores.superficie[0]);
   AplicarCosteAccionT(peso_d, 3, sensores.superficie[0]);
-  */  
+  
   // Se tiene en cuenta el coste minimo de pasar por la casilla a la que va
   peso_i = peso_i + CosteWalkCasillaT(i);
   peso_c = peso_c + CosteWalkCasillaT(c);
@@ -336,11 +347,13 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
   if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'H') return 1;
   if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'H') return 3;
 
-  // Cuarta prioridad: casilla A no visitada
-  if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA && c == 'A') return 2;
-  if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'A') return 1;
-  if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'A') return 3;
-
+  // Cuarta prioridad: casilla A no visitada si ya he pasado 3 veces por casilla actual (agua muy cara energia) 
+  // O tambien si ya estoy en agua (giro costoso)
+  if(NVisitasT(0, sensores) >= 3 || sensores.superficie[0] == 'A'){
+    if(EsCasillaExplorableT(c) && otro_agente != 2 && visitas_c == NO_VISITADA && c == 'A') return 2;
+    if(EsCasillaExplorableT(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'A') return 1;
+    if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'A') return 3;
+  }
   // Quinta prioridad: C, D, U, X, S o H que se ha visitado menos veces contando energia+
   if(EsCasillaExplorableT(c) && otro_agente != 2 && peso_c < menor_peso){
     menor_peso = peso_c;
@@ -353,6 +366,12 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
   if(EsCasillaExplorableT(d) && otro_agente != 3 && peso_d < menor_peso){
     menor_peso = peso_d;
     prioridad_max = 3;
+  }
+
+  // Si cualquier opcion de casilla ya visitada vale mas que girar_izq (defecto) devuelve 0 (nada interesante)
+  if(menor_peso > CosteGiroCasillaT(sensores.superficie[0])){
+    menor_peso = CosteGiroCasillaT(sensores.superficie[0]);
+    prioridad_max = 0;
   }
 
   return prioridad_max;

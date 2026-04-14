@@ -256,6 +256,13 @@ private:
   */
   int CosteWalkCasillaT(char x);
 
+  /**
+  * @brief Devuelve el coste minimo de girar en la casilla x
+  * @param x char con el tipo de casilla 
+  * @return entero con el coste minimo de girar en dicha casilla
+  */
+  int CosteGiroCasillaT(char x);
+
   // =========================================================================
   // VARIABLES DE ESTADO 
   // =========================================================================
