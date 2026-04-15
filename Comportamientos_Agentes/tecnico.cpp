@@ -162,16 +162,16 @@ int ComportamientoTecnico::VeoCasillaInteresanteT(char i, char c, char d, int ot
   int prioridad_max = 0;
   float menor_peso =  std::numeric_limits<float>::max();
 
-  float peso_i = visitas_i * 1.2f - (contador_tiempo - MarcaTemporalT(1, sensores)) * 0.5f;
-  float peso_c = visitas_c * 1.0f - (contador_tiempo - MarcaTemporalT(2, sensores)) * 0.5f;
-  float peso_d = visitas_d * 1.2f - (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.5f;
+  float peso_i = visitas_i * 1.2f - (contador_tiempo - MarcaTemporalT(1, sensores)) * 0.2f;
+  float peso_c = visitas_c * 1.2f - (contador_tiempo - MarcaTemporalT(2, sensores)) * 0.2f;
+  float peso_d = visitas_d * 1.2f - (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.2f;
 
-  // Tercera prioridad el camino vacio o casillas de zapatillas (ya tiene) sin visitar 
+  // Tercera prioridad C D U sin visitar 
   if(es_camino(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
   if(es_camino(i) && otro_agente != 1 && visitas_i == NO_VISITADA) return 1;
   if(es_camino(d) && otro_agente != 3 && visitas_d == NO_VISITADA) return 3;
 
-  // Cuarta prioridad idem que tercera pero menos veces visitada y marca temporal mas antigua
+  // Cuarta prioridad C D U ya visitadas
   if(es_camino(c) && otro_agente != 2 && peso_c < menor_peso){
     menor_peso = peso_c;
     prioridad_max = 2;
@@ -243,7 +243,9 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   case 2:    accion = WALK;    break;
   case 1:    accion = TURN_SL; break;
   case 3:    accion = TURN_SR; break;
-  default:   accion = TURN_SL; break;   // Por defecto girar izq
+  default:  if(mapa_visitadas[sensores.posF][sensores.posC] % 3 == 0) accion = TURN_SR; 
+            else accion = TURN_SL;  
+            break;    // Por defecto gira izquierda y si n_visitas actual es par gira der
   }
 
   // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla y actualizo marca temporal
