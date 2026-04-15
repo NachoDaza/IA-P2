@@ -162,9 +162,10 @@ int ComportamientoTecnico::VeoCasillaInteresanteT(char i, char c, char d, int ot
   int prioridad_max = 0;
   float menor_peso =  std::numeric_limits<float>::max();
 
-  float peso_i = visitas_i * 1.2f - (contador_tiempo - MarcaTemporalT(1, sensores)) * 0.2f;
-  float peso_c = visitas_c * 1.2f - (contador_tiempo - MarcaTemporalT(2, sensores)) * 0.2f;
-  float peso_d = visitas_d * 1.2f - (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.2f;
+  // Configurado con muchas pruebas con el bot, no tocar el 0.6f, es el mas optimo y 1.4
+  float peso_i = visitas_i * 1.4f - (contador_tiempo - MarcaTemporalT(1, sensores)) * 0.6f;
+  float peso_c = visitas_c * 1.4f - (contador_tiempo - MarcaTemporalT(2, sensores)) * 0.6f;
+  float peso_d = visitas_d * 1.4f - (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.6f;
 
   // Tercera prioridad C D U sin visitar 
   if(es_camino(c) && otro_agente != 2 && visitas_c == NO_VISITADA) return 2;
@@ -310,11 +311,10 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
   float menor_peso =  std::numeric_limits<float>::max();
   float menor_coste = std::numeric_limits<float>::max();       
 
-  // Aquí la heuristica es mas dura para penalizar mas las casillas visitadas 
   // Se tiene en cuenta tambien la marca temporal
-  float peso_i = visitas_i * 1.2f - (contador_tiempo - MarcaTemporalT(1, sensores)) * 0.8f;
-  float peso_c = visitas_c * 1.0f - (contador_tiempo - MarcaTemporalT(2, sensores)) * 0.8f;
-  float peso_d = visitas_d * 1.2f - (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.8f;
+  float peso_i = visitas_i * 1.4f - (contador_tiempo - MarcaTemporalT(1, sensores)) * 0.6f;
+  float peso_c = visitas_c * 1.4f - (contador_tiempo - MarcaTemporalT(2, sensores)) * 0.6f;
+  float peso_d = visitas_d * 1.4f - (contador_tiempo - MarcaTemporalT(3, sensores)) * 0.6f;
 
   // Coste acceder a casilla + coste minimo pasar por siguiente casilla
   float coste_i = CosteGiroCasillaT(sensores.superficie[0]) + CosteWalkCasillaT(sensores.superficie[0]) + CosteWalkCasillaT(i);
@@ -346,25 +346,30 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
     if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'A') return 3;
   }
 
+  // Falta afinar aqui
+  float score_c = peso_c + 3.0f * coste_c;
+  float score_i = peso_i + 3.0f * coste_i;
+  float score_d = peso_d + 3.0f * coste_d;
+
   // Quinta prioridad: C, D, U, X, S o H que se ha visitado menos veces contando energia del giro casilla actual, walk casilla actual y walk casilla a la que voy
-  if(EsCasillaExplorableT(c) && otro_agente != 2 && peso_c < menor_peso){
-    menor_peso = peso_c;
+  if(EsCasillaExplorableT(c) && otro_agente != 2 && score_c < menor_peso){
+    menor_peso = score_c;
     menor_coste = coste_c;
     prioridad_max = 2;
   }
-  if(EsCasillaExplorableT(i) && otro_agente != 1 && peso_i < menor_peso && coste_i < menor_coste){
-    menor_peso = peso_i;
+  if(EsCasillaExplorableT(i) && otro_agente != 1 && score_i < menor_peso){
+    menor_peso = score_i;
     menor_coste = coste_i;
     prioridad_max = 1;
   }
-  if(EsCasillaExplorableT(d) && otro_agente != 3 && peso_d < menor_peso && coste_d < menor_coste){
-    menor_peso = peso_d;
+  if(EsCasillaExplorableT(d) && otro_agente != 3 && score_d < menor_peso){
+    menor_peso = score_d;
     menor_coste = coste_d;
     prioridad_max = 3;
   }
 
-  // Si cualquier opcion de casilla ya visitada vale mas que girar_izq (defecto) 360 grados, devuelve 0 (nada interesante)
-  if(menor_coste > (8 * CosteGiroCasillaT(sensores.superficie[0]))){
+  // Si cualquier opcion de casilla ya visitada vale mas que girar_izq (defecto) 270 grados, devuelve 0 (nada interesante) -- YA OPTIMIZADO
+  if(menor_coste > (6 * CosteGiroCasillaT(sensores.superficie[0]))){
     prioridad_max = 0;
   }
 
