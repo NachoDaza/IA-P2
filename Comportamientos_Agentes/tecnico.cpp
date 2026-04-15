@@ -221,6 +221,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
 
   // Incrementa los ticks de tiempo
   contador_tiempo++;
+  contador_tiempo_giro++;
 
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
@@ -243,9 +244,15 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   case 2:    accion = WALK;    break;
   case 1:    accion = TURN_SL; break;
   case 3:    accion = TURN_SR; break;
-  default:  if(mapa_visitadas[sensores.posF][sensores.posC] % 3 == 0) accion = TURN_SR; 
+
+  // Por defecto gira izq y cada 50 ticks de tiempo cambia el giro predefinido
+  default:  if(contador_tiempo_giro > 50){
+              contador_tiempo_giro = 0;
+              cambio_giro = !cambio_giro;
+            }
+            if(cambio_giro) accion = TURN_SR; 
             else accion = TURN_SL;  
-            break;    // Por defecto gira izquierda y si n_visitas actual es par gira der
+            break;    
   }
 
   // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla y actualizo marca temporal
@@ -382,6 +389,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_1(Sensores sensores) {
 
   // Incrementa los ticks de tiempo
   contador_tiempo++;
+  contador_tiempo_giro++;
 
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
@@ -399,7 +407,15 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_1(Sensores sensores) {
   case 2:    accion = WALK;     break;
   case 1:    accion = TURN_SL;  break;
   case 3:    accion = TURN_SR;  break;
-  default:   accion = TURN_SL;  break;    // Por defecto gira izq
+  
+  // Por defecto gira izq y cada 50 ticks de tiempo cambia el giro predefinido
+  default:  if(contador_tiempo_giro > 50){
+              contador_tiempo_giro = 0;
+              cambio_giro = !cambio_giro;
+            }
+            if(cambio_giro) accion = TURN_SR; 
+            else accion = TURN_SL;  
+            break;   
   }
 
   // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla

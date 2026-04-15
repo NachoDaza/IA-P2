@@ -34,7 +34,9 @@ public:
     // Inicializar Variables de Estado
     last_action = IDLE;
     tiene_zapatillas = false;
+    cambio_giro = false;
     giro45Izq = 0;
+    contador_tiempo_giro = 0;
     if(size > 0) mapa_visitadas = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));  // Inicializa a 0 para no visitada
     contador_tiempo = 0;
     if(size > 0) mapa_temporal = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));
@@ -265,6 +267,8 @@ private:
   vector<vector<int>> mapa_visitadas;         // Matriz para guardar cuantas veces se visita cada casilla
   vector<vector<int>> mapa_temporal;          // Matriz para guardar cuanto hace que se visito una casilla
   int contador_tiempo;                        // Ticks de tiempo
+  int contador_tiempo_giro;                   // Contador para cambiar giro predefinido
+  bool cambio_giro;                           // Para saber cuando cambiar el giro predefinido
 
   static constexpr int NO_VISITADA = 0;      // Evitar numero magico casilla no visitada
   static constexpr char NO_EXPLORADA = '?';   // Evitar char magico casilla no explorada
