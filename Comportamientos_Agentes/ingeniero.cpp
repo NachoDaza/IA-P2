@@ -283,31 +283,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
 
 bool ComportamientoIngeniero::EsCasillaExplorableI(unsigned char c){
 
-  return (es_camino(c) || c == 'S' || c == 'X' || c == 'H' || c == 'A');
-}
-
-int ComportamientoIngeniero::CosteWalkCasillaI(char x){
-
-  int coste = 0;
-  switch(x){
-    case 'A':   coste = 60;   break;
-    case 'H':   coste = 6;    break;
-    case 'S':   coste = 3;    break;
-    default:    coste = 1;    break;
-  }
-  return coste;
-}
-
-int ComportamientoIngeniero::CosteGiroCasillaI(char x){
-
-  int coste = 0;
-  switch(x){
-    case 'A':   coste = 5;   break;
-    case 'H':   coste = 2;    break;
-    case 'S':   coste = 1;    break;
-    default:    coste = 1;    break;
-  }
-  return coste;
+  return (es_camino(c) || c == 'S' || c == 'X');
 }
 
 int ComportamientoIngeniero::VeoCasillaExplorableI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores){
@@ -320,18 +296,12 @@ int ComportamientoIngeniero::VeoCasillaExplorableI(char i, char c, char d, bool 
 
   int prioridad_max = 0;
   float menor_peso = std::numeric_limits<float>::max();
-  float menor_coste = std::numeric_limits<float>::max();      
 
-  // Se tiene en cuenta tambien la marca temporal
+  // Misma heuristica n0
   float peso_i = visitas_i * 1.4f - (contador_tiempo - MarcaTemporalI(1, sensores)) * 0.6f;
   float peso_c = visitas_c * 1.4f - (contador_tiempo - MarcaTemporalI(2, sensores)) * 0.6f;
   float peso_d = visitas_d * 1.4f - (contador_tiempo - MarcaTemporalI(3, sensores)) * 0.6f;
   
-  // Coste acceder a casilla + coste minimo pasar por siguiente casilla
-  float coste_i = CosteGiroCasillaI(sensores.superficie[0]) + CosteWalkCasillaI(sensores.superficie[0]) + CosteWalkCasillaI(i);
-  float coste_c = CosteWalkCasillaI(sensores.superficie[0]) + CosteWalkCasillaI(c);
-  float coste_d = CosteGiroCasillaI(sensores.superficie[0]) + CosteWalkCasillaI(sensores.superficie[0]) + CosteWalkCasillaI(d);
-
   //***********************************   PRIORIDADES   *****************************/
 
   // Prioridad maxima las zapatillas si no las lleva (permite explorar mas)
@@ -351,45 +321,20 @@ int ComportamientoIngeniero::VeoCasillaExplorableI(char i, char c, char d, bool 
   if(EsCasillaExplorableI(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'S') return 1;
   if(EsCasillaExplorableI(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'S') return 3;
 
-  // Tercera prioridad: casilla H no visitada
-  if(EsCasillaExplorableI(c) && otro_agente != 2 && visitas_c == NO_VISITADA && c == 'H') return 2;
-  if(EsCasillaExplorableI(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'H') return 1;
-  if(EsCasillaExplorableI(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'H') return 3;
-
-  // Cuarta prioridad: casilla A no visitada si ya he pasado 3 veces por casilla actual (agua muy cara)
-  // O si ya estoy en agua (giro costoso)
-  if(mapa_visitadas[sensores.posF][sensores.posC] >= 3 || sensores.superficie[0] == 'A'){
-    if(EsCasillaExplorableI(c) && otro_agente != 2 && visitas_c == NO_VISITADA && c == 'A') return 2;
-    if(EsCasillaExplorableI(i) && otro_agente != 1 && visitas_i == NO_VISITADA  && i == 'A') return 1;
-    if(EsCasillaExplorableI(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'A') return 3;
-  }
-
-  // Ya optimizada
-  float score_c = peso_c + 3.0f * coste_c;
-  float score_i = peso_i + 3.0f * coste_i;
-  float score_d = peso_d + 3.0f * coste_d;
-
-  // Quinta prioridad: C, D, U, X, S o H que se ha visitado menos veces contando energia del giro casilla actual, walk casilla actual y walk casilla a la que voy
-  if(EsCasillaExplorableI(c) && otro_agente != 2 && score_c < menor_peso){
-    menor_peso = score_c;
-    menor_coste = coste_c;
+  // Tercera prioridad: C, D, U, X, S que se ha visitado menos veces 
+  if(EsCasillaExplorableI(c) && otro_agente != 2 && peso_c < menor_peso){
+    menor_peso = peso_c;
     prioridad_max = 2;
   }
-  if(EsCasillaExplorableI(i) && otro_agente != 1 && score_i < menor_peso){
-    menor_peso = score_i;
-    menor_coste = coste_i;
+  if(EsCasillaExplorableI(i) && otro_agente != 1 && peso_i < menor_peso){
+    menor_peso = peso_i;
     prioridad_max = 1;
   }
-  if(EsCasillaExplorableI(d) && otro_agente != 3 && score_d < menor_peso){
-    menor_peso = score_d;
-    menor_coste = coste_d;
+  if(EsCasillaExplorableI(d) && otro_agente != 3 && peso_d < menor_peso){
+    menor_peso = peso_d;
     prioridad_max = 3;
   }
 
-  // Si cualquier opcion de casilla ya visitada vale mas que girar_izq (defecto) 270 grados, devuelve 0 (nada interesante) -- YA OPTIMIZADO
-  if(menor_coste > 6 * CosteGiroCasillaI(sensores.superficie[0])){
-    prioridad_max = 0;
-  }
   return prioridad_max;
 }
 // =========================================================================
@@ -428,6 +373,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
   case 2:    accion = WALK;     break;
   case 1:    accion = TURN_SL;  break;
   case 3:    accion = TURN_SR;  break;
+
   // Por defecto gira der  y cada 50 ticks de tiempo cambia el giro predefinido
   default:  if(contador_tiempo_giro > 50){
               contador_tiempo_giro = 0;

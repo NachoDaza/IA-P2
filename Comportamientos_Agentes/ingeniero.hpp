@@ -223,7 +223,7 @@ private:
   int VeoCasillaInteresanteI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores);
 
   /**
-   * @brief Comprueba si una casilla es Explorable en nivel 1 (sendero o camino, acepta tambien D, U, X, H, A)
+   * @brief Comprueba si una casilla es Explorable en nivel 1 (sendero o camino, acepta tambien D, U, X)
    * @param c tipo de terreno de la casilla a comprobar
    * @return true si la casilla es transitable, false en caso contrario
    */
@@ -242,20 +242,6 @@ private:
   * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
   */
   int VeoCasillaExplorableI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores);
-
-  /**
-  * @brief Devuelve el coste minimo de pasar por casilla x
-  * @param x char con el tipo de casilla 
-  * @return entero con el coste minimo de pasar por dicha casilla
-  */
-  int CosteWalkCasillaI(char x);
-
-  /**
-  * @brief Devuelve el coste minimo de girar en la casilla x
-  * @param x char con el tipo de casilla 
-  * @return entero con el coste minimo de girar en dicha casilla
-  */
-  int CosteGiroCasillaI(char x);
 
   // =========================================================================
   // VARIABLES DE ESTADO 
