@@ -364,7 +364,7 @@ int ComportamientoIngeniero::VeoCasillaExplorableI(char i, char c, char d, bool 
     if(EsCasillaExplorableI(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'A') return 3;
   }
 
-  // Falta afinar aqui
+  // Ya optimizada
   float score_c = peso_c + 3.0f * coste_c;
   float score_i = peso_i + 3.0f * coste_i;
   float score_d = peso_d + 3.0f * coste_d;

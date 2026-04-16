@@ -346,7 +346,7 @@ int ComportamientoTecnico::VeoCasillaExplorableT(char i, char c, char d, int otr
     if(EsCasillaExplorableT(d) && otro_agente != 3 && visitas_d == NO_VISITADA  && d == 'A') return 3;
   }
 
-  // Falta afinar aqui
+  // Ya optimizada
   float score_c = peso_c + 3.0f * coste_c;
   float score_i = peso_i + 3.0f * coste_i;
   float score_d = peso_d + 3.0f * coste_d;
@@ -426,6 +426,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_1(Sensores sensores) {
   // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla
   if(accion == WALK){
     mapa_visitadas[sensores.posF][sensores.posC]++;
+    mapa_temporal[sensores.posF][sensores.posC] = contador_tiempo;
   }
 
   // Devolver la siguiente accion a hacer
