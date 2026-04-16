@@ -227,11 +227,6 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
 
-  // Definicion del comportamiento
-  if(sensores.superficie[0] == 'U') { //Llegue a una U
-    return IDLE;
-  }
-
   char i = VisiblePorAlturaT(sensores.superficie[1], sensores.cota[1] - sensores.cota[0]);
   char c = VisiblePorAlturaT(sensores.superficie[2], sensores.cota[2] - sensores.cota[0]);
   char d = VisiblePorAlturaT(sensores.superficie[3], sensores.cota[3] - sensores.cota[0]);
@@ -239,6 +234,15 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   int otro_agente = PosAgenteCercaT(sensores.agentes[1], sensores.agentes[2], sensores.agentes[3]);
 
   int pos = VeoCasillaInteresanteT(i, c, d, otro_agente, sensores);
+
+  // Definicion del comportamiento
+  // Para el test 20, que quizas molesta al ingeniero si hay otra U mas profunda con diferencia altura
+  if(sensores.superficie[0] == 'U') { //Llegue a una U
+    
+    if((i == 'U' && otro_agente != 1) || (c == 'U' && otro_agente != 2) || (d == 'U' && otro_agente != 3)){
+
+    }else return IDLE;
+  }
   
   switch (pos)
   {

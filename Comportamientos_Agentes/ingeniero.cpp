@@ -236,11 +236,6 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
   // Actualizacion de variables de estado
   if(sensores.superficie[0] == 'D') tiene_zapatillas = true;
 
-  // Definicion del comportamiento
-  if(sensores.superficie[0] == 'U') { //Llegue a una U
-    return IDLE;
-  }
-
   char i = VisiblePorAlturaI(sensores.superficie[1], sensores.cota[1] - sensores.cota[0], tiene_zapatillas);
   char c = VisiblePorAlturaI(sensores.superficie[2], sensores.cota[2] - sensores.cota[0], tiene_zapatillas);
   char d = VisiblePorAlturaI(sensores.superficie[3], sensores.cota[3] - sensores.cota[0], tiene_zapatillas);
@@ -249,6 +244,15 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
 
   int pos = VeoCasillaInteresanteI(i, c, d, tiene_zapatillas, otro_agente, sensores);
   
+  // Definicion del comportamiento
+  // Para el test 20, que quizas molesta al ingeniero si hay otra U mas profunda con diferencia altura
+  if(sensores.superficie[0] == 'U') { //Llegue a una U
+    
+    if((i == 'U' && otro_agente != 1) || (c == 'U' && otro_agente != 2) || (d == 'U' && otro_agente != 3)){
+
+    }else return IDLE;
+  }
+
   switch (pos)
   {
   case 2:    accion = WALK;     break;
