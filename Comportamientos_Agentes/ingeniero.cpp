@@ -261,7 +261,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
   
   // Por defecto gira der  y cada max_giros_cons ticks de tiempo cambia el giro predefinido
   // Giros mas cambiantes en mapas mas grandes
-  default:  if(contador_tiempo_giro > max_giros_cons){
+  default:  if(contador_tiempo_giro > 50){
               contador_tiempo_giro = 0;
               cambio_giro = !cambio_giro;
             }
@@ -379,8 +379,9 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
   case 1:    accion = TURN_SL;  break;
   case 3:    accion = TURN_SR;  break;
 
-  // Por defecto gira der  y cada 50 ticks de tiempo cambia el giro predefinido
-  default:  if(contador_tiempo_giro > 50){
+  // Por defecto gira der  y cada max_giros_cons ticks de tiempo cambia el giro predefinido
+  // Giros mas cambiantes en mapas mas grandes
+  default:  if(contador_tiempo_giro > max_giros_cons){
               contador_tiempo_giro = 0;
               cambio_giro = !cambio_giro;
             }

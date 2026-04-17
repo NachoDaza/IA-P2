@@ -250,14 +250,15 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   case 1:    accion = TURN_SL; break;
   case 3:    accion = TURN_SR; break;
 
-  // Por defecto gira izq y cada 50 ticks de tiempo cambia el giro predefinido
+  // Por defecto gira izq y cada max_giros_cons ticks de tiempo cambia el giro predefinido
+  // Giros mas cambiantes en mapas mas grandes
   default:  if(contador_tiempo_giro > 50){
               contador_tiempo_giro = 0;
               cambio_giro = !cambio_giro;
             }
             if(cambio_giro) accion = TURN_SR; 
             else accion = TURN_SL;  
-            break;    
+            break;      
   }
 
   // Si avandona la casilla (avanza) se incrementa el numero de veces que se visito esa casilla y actualizo marca temporal

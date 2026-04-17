@@ -27,8 +27,8 @@ public:
     cambio_giro = false;
     giro45Izq = 0;
     contador_tiempo_giro = 0;
-    if(size > 90) max_giros_cons = 2;
-    else max_giros_cons = 400;                                                                  // Optimizado con muchas pruebas
+    if(size > 80) max_giros_cons = 50;                                                          // Optimizado con muchas pruebas a 80 y 50
+    else max_giros_cons = 550;                                                                  // Optimizado con muchas pruebas a 550
     if(size > 0) mapa_visitadas = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));      // Inicializa a 0 para no visitada
     contador_tiempo = 0;
     if(size > 0) mapa_temporal = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));
