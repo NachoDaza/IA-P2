@@ -24,9 +24,11 @@ public:
     // Inicializar Variables de Estado
     last_action = IDLE;
     tiene_zapatillas = false;
+    cambio_giro = false;
     giro45Izq = 0;
     contador_tiempo_giro = 0;
-    cambio_giro = false;
+    if(size > 90) max_giros_cons = 2;
+    else max_giros_cons = 400;                                                                  // Optimizado con muchas pruebas
     if(size > 0) mapa_visitadas = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));      // Inicializa a 0 para no visitada
     contador_tiempo = 0;
     if(size > 0) mapa_temporal = vector<vector<int>>(size,vector<int>(size,NO_VISITADA));
@@ -255,6 +257,7 @@ private:
   int contador_tiempo;                        // Ticks de tiempo
   int contador_tiempo_giro;                   // Contador para cambiar giro predefinido
   bool cambio_giro;                           // Para saber cuando cambiar el giro predefinido
+  int max_giros_cons;                         // Para cambiar giro mas a menudo en mapas pequeños
 
   static constexpr int NO_VISITADA = 0;      // Evitar numero magico casilla no visitada
   static constexpr char NO_EXPLORADA = '?';   // Evitar char magico casilla no explorada
