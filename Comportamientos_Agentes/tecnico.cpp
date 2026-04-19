@@ -408,12 +408,16 @@ EstadoT ComportamientoTecnico::NextCasillaTecnico(const EstadoT &st){
 bool ComportamientoTecnico::CasillaAccesibleTecnico(const EstadoT &st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
   EstadoT next = NextCasillaTecnico(st);
   bool check1 = false, check2 = false, check3 = false;
+
   // Comprueba que no es precipicio ni muro
   check1 = terreno[next.site.f][next.site.c] != 'P' && terreno[next.site.f][next.site.c] != 'M';
+
   // Comprueba que no es bosque o si es bosque llevo zapatillas
   check2 = terreno[next.site.f][next.site.c] != 'B' || (terreno[next.site.f][next.site.c] == 'B' and st.zapatillas);
+
   // Comprueba diferencia alturas 
   check3 = abs(altura[next.site.f][next.site.c] - altura[st.site.f][st.site.c]) <= 1;
+
   return check1 && check2 && check3;
 }
 
@@ -445,12 +449,11 @@ bool Find (const NodoT & st, const list<NodoT> &lista){
   return (it != lista.end());
 }
 
-
 list<Action> ComportamientoTecnico::B_Anchura(const EstadoT &inicio, const EstadoT &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
 
   NodoT current_node;                 // Nodo actual, inicialmente vale nodo_inicial
-  list<NodoT> frontier;               // Lista con nodos pendientes de explorar
-  list<NodoT> explored;               // Lista con nodos explorados
+  list<NodoT> frontier;               // Lista con nodos pendientes de explorar       CAMBIAR EN N2 Y N3
+  set<NodoT> explored;                // Set con nodos explorados
   list<Action> path;                  // Secuencia de acciones encontrada como solucion
 
   current_node.estado = inicio;
@@ -462,7 +465,7 @@ list<Action> ComportamientoTecnico::B_Anchura(const EstadoT &inicio, const Estad
 
     // Saco de por explorar y meto en exploradas
     frontier.pop_front();
-    explored.push_back(current_node);
+    explored.insert(current_node);
 
     // Compruebo si estoy en una casilla que da las zapatillas
     if(terreno[current_node.estado.site.f][current_node.estado.site.c] == 'D'){
@@ -472,33 +475,35 @@ list<Action> ComportamientoTecnico::B_Anchura(const EstadoT &inicio, const Estad
     // Genero el hijo resultante de aplicar la accion walk
     NodoT child_Walk = current_node;
     child_Walk.estado = applyT(WALK, current_node.estado, terreno, altura);
+
+    // Compruebo si el hijo es la solucion
     if(child_Walk.estado.site.f == final.site.f && child_Walk.estado.site.c == final.site.c){
-      // Hijo encontrado es la solucion
       child_Walk.secuencia.push_back(WALK);
       current_node = child_Walk;
       SolutionFound = true;
     }
-    else if (!Find(child_Walk, frontier) && !Find(child_Walk, explored)){
-      // Se mete en la lista de frontier despues de aniadir a secuencia la accion
+
+    // Si no esta explorado se aniade a por explorar y a secuencia
+    else if (explored.find(child_Walk) == explored.end()){
       child_Walk.secuencia.push_back(WALK);
       frontier.push_back(child_Walk);
     }
 
+    // El hijo resultante de aplicar la accion TURN_SR
     if(!SolutionFound){
-      // El hijo resultante de aplicar la accion TURN_SR
       NodoT child_TurnSR = current_node;
       child_TurnSR.estado = applyT(TURN_SR, current_node.estado, terreno, altura);
-      if(!Find(child_TurnSR, frontier) && !Find(child_TurnSR, explored)){
+      if(explored.find(child_TurnSR) == explored.end()){
         child_TurnSR.secuencia.push_back(TURN_SR);
         frontier.push_back(child_TurnSR);
       }
     }
 
+    // El hijo resultante de aplicar la accion TURN_SL
     if(!SolutionFound){
-      // El hijo resultante de aplicar la accion TURN_SL
       NodoT child_TurnSL = current_node;
       child_TurnSL.estado = applyT(TURN_SL, current_node.estado, terreno, altura);
-      if(!Find(child_TurnSL, frontier) && !Find(child_TurnSL, explored)){
+      if(explored.find(child_TurnSL) == explored.end()){
         child_TurnSL.secuencia.push_back(TURN_SL);
         frontier.push_back(child_TurnSL);
       }
@@ -507,7 +512,10 @@ list<Action> ComportamientoTecnico::B_Anchura(const EstadoT &inicio, const Estad
     // Paso a evaluar el siguiente nodo en la lista "frontier"
     if(!SolutionFound && !frontier.empty()){
       current_node = frontier.front();
-      SolutionFound = (current_node.estado.site.f == final.site.f && current_node.estado.site.c == final.site.c);
+      while(explored.find(current_node) != explored.end() && !frontier.empty()){
+        frontier.pop_front();
+        current_node = frontier.front();
+      }
     }
   }
 

@@ -5,6 +5,7 @@
 #include <time.h>
 #include <thread>
 #include <list>
+#include <set>
 
 #include "comportamientos/comportamiento.hpp"
 
@@ -19,7 +20,7 @@
  * El técnico colabora con el ingeniero para resolver el problema de instalación de tuberías
  */
 
- // Struct para representar un estado en nivel 3 del tecnico
+ // Struct para representar un estado en nivel E del tecnico
   struct EstadoT{
     ubicacion site;
     bool zapatillas;
@@ -28,12 +29,23 @@
     }
   };
 
-  // Sturct para representar el nodo en el nivel 3 del tecnico
+  // Sturct para representar el nodo en el nivel E del tecnico
   struct NodoT{
     EstadoT estado;
     list<Action> secuencia;                       // Almacena acciones realizadas desde el estado inicial
+
     bool operator==(const NodoT &node) const{
       return estado == node.estado;
+    }
+
+    bool operator<(const NodoT &node) const{
+      if (estado.site.f < node.estado.site.f) return true;
+      else if (estado.site.f == node.estado.site.f and estado.site.c < node.estado.site.c) return true;
+      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula <
+      node.estado.site.brujula) return true;
+      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula ==
+      node.estado.site.brujula and estado.zapatillas < node.estado.zapatillas) return true;
+    else return false;
     }
   };
 
