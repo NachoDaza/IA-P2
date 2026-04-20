@@ -10,6 +10,35 @@
 
 #include "comportamientos/comportamiento.hpp"
 
+ // Struct para representar un estado en nivel 2 del ingeniero
+  struct EstadoI{
+    ubicacion site;
+    bool zapatillas;
+    bool operator==(const EstadoI &st) const{
+      return site == st.site && zapatillas == st.zapatillas;
+    }
+  };
+
+  // Sturct para representar el nodo en el nivel 2 del ingeniero
+  struct NodoI{
+    EstadoI estado;
+    list<Action> secuencia;                       // Almacena acciones realizadas desde el estado inicial
+
+    bool operator==(const NodoI &node) const{
+      return estado == node.estado;
+    }
+
+    bool operator<(const NodoI &node) const{
+      if (estado.site.f < node.estado.site.f) return true;
+      else if (estado.site.f == node.estado.site.f and estado.site.c < node.estado.site.c) return true;
+      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula <
+      node.estado.site.brujula) return true;
+      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula ==
+      node.estado.site.brujula and estado.zapatillas < node.estado.zapatillas) return true;
+    else return false;
+    }
+  };
+
 class ComportamientoIngeniero : public Comportamiento {
 public:
   // =========================================================================
@@ -42,7 +71,9 @@ public:
   ComportamientoIngeniero(std::vector<std::vector<unsigned char>> mapaR, 
                          std::vector<std::vector<unsigned char>> mapaC): 
                          Comportamiento(mapaR, mapaC) {
-    // Inicializar Variables de Estado
+    hayPlan = false;
+    tiene_zapatillas = false;
+                          // Inicializar Variables de Estado
   }
 
   ComportamientoIngeniero(const ComportamientoIngeniero &comport)
@@ -244,6 +275,44 @@ private:
   * @return 2 si es mejor WALK, 1 para TURN_SL y 3 para TURN_SR. 0 no hay nada interesante.
   */
   int VeoCasillaExplorableI(char i, char c, char d, bool zap, int otro_agente, const Sensores &sensores);
+  
+  /**
+  * @brief Algoritmo de busqueda en anchura
+  * @param inicio Estado inicial de la busqueda
+  * @param final Estado final de la busqueda
+  * @param terreno Matriz que contiene la informacion del terreno
+  * @param altura Matriz que contiene la altura del mapa
+  * @return La secuencia de acciones para llegar al estado final
+  * @note Devuelve un plan vacio si no es posible encontrar un plan valido
+  */
+  list<Action> B_Anchura(const EstadoI &inicio, const EstadoI &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
+
+  /**
+  * @brief Obtiene el estado de la siguiente casilla (la que tenga delante)
+  * @param st Estado actual
+  * @return devuelve estado de la siguiente casilla (la que tenga delante)
+  */
+  EstadoI NextCasillaIngeniero(const EstadoI &st);
+
+  /**
+  * @brief Comprueba si el ingeniero puede hacer walk sobre la siguiente casilla
+  * @param st Estado actual 
+  * @param terreno matriz con los accientes geograficos
+  * @param altura matriz con la altura de las casillas
+  * @return true si seria posible hacer WALK para el ingeniero desde esa posicion
+  */
+  bool CasillaAccesibleIngeniero(const EstadoI &st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
+
+  /**
+  * @brief Segun la accion a realizar se calcula el resultado de aplicarla al estado actual
+  * @param accion Accion que se quiere realizar
+  * @param st Estado actual 
+  * @param terreno matriz con los accientes geograficos
+  * @param altura matriz con la altura de las casillas
+  * @return devuelve estado en el que quedaria el agente tras realizar accion
+  */
+  EstadoI applyI(Action accion, const EstadoI & st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
+  
 
   // =========================================================================
   // VARIABLES DE ESTADO 
@@ -251,17 +320,22 @@ private:
 
   Action last_action;               // Almacena la ultima acccion ejecutada
   bool tiene_zapatillas;            // Indica si el agente tiene las zapatillas
+  bool cambio_giro;                           // Para saber cuando cambiar el giro predefinido
   int giro45Izq;                    // Indica el numero de giros a la izq que quedan por dar
-  vector<vector<int>> mapa_visitadas;         // Matriz para guardar cuantas veces se visita cada casilla
-  vector<vector<int>> mapa_temporal;          // Matriz para guardar cuanto hace que se visito una casilla
   int contador_tiempo;                        // Ticks de tiempo
   int contador_tiempo_giro;                   // Contador para cambiar giro predefinido
-  bool cambio_giro;                           // Para saber cuando cambiar el giro predefinido
   int max_giros_cons;                         // Para cambiar giro mas a menudo en mapas pequeños
+  vector<vector<int>> mapa_visitadas;         // Matriz para guardar cuantas veces se visita cada casilla
+  vector<vector<int>> mapa_temporal;          // Matriz para guardar cuanto hace que se visito una casilla
 
-  static constexpr int NO_VISITADA = 0;      // Evitar numero magico casilla no visitada
+  static constexpr int NO_VISITADA = 0;       // Evitar numero magico casilla no visitada
   static constexpr char NO_EXPLORADA = '?';   // Evitar char magico casilla no explorada
   
+  // Nivel 2
+
+  bool hayPlan;                               // Indica si hay una plan que ejecutar
+  list<Action> plan;                          // Almacena el plan a realizar.
+
 };
 
 #endif

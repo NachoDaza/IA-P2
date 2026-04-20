@@ -402,6 +402,142 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
 }
 
 // =========================================================================
+// FUNCIONES AUXILIARES NIVEL 2 
+// =========================================================================
+
+EstadoI ComportamientoIngeniero::NextCasillaIngeniero(const EstadoI &st){
+  EstadoI siguiente = st;
+  switch (st.site.brujula)
+  {
+    case norte:     siguiente.site.f = st.site.f - 1;  break;
+    case noreste:   siguiente.site.f = st.site.f - 1;  siguiente.site.c = st.site.c + 1;  break;
+    case este:      siguiente.site.c = st.site.c + 1;  break;
+    case sureste:   siguiente.site.f = st.site.f + 1;  siguiente.site.c = st.site.c + 1;  break;
+    case sur:       siguiente.site.f = st.site.f + 1;  break;
+    case suroeste:  siguiente.site.f = st.site.f + 1;  siguiente.site.c = st.site.c - 1;  break;
+    case oeste:     siguiente.site.c = st.site.c - 1;  break;
+    case noroeste:  siguiente.site.f = st.site.f - 1;  siguiente.site.c = st.site.c - 1;
+  }
+  return siguiente;
+}
+
+bool ComportamientoIngeniero::CasillaAccesibleIngeniero(const EstadoI &st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
+  EstadoI next = NextCasillaIngeniero(st);
+  bool check1 = false, check2 = false;
+
+  // Comprueba que no es precipicio ni muro ni bosque (casillas no transitables para ingeniero)
+  check1 = terreno[next.site.f][next.site.c] != 'P' && terreno[next.site.f][next.site.c] != 'M'  && terreno[next.site.f][next.site.c] != 'B';
+
+  // Compruebo si la siguiente casilla es accesible por altura
+  if(st.zapatillas) check2 = abs(altura[next.site.f][next.site.c] - altura[st.site.f][st.site.c]) <= 2;
+  else check2 = abs(altura[next.site.f][next.site.c] - altura[st.site.f][st.site.c]) <= 1;
+
+  return check1 && check2;
+}
+
+EstadoI ComportamientoIngeniero::applyI(Action accion, const EstadoI & st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
+  EstadoI next = st;
+  switch(accion){
+    case WALK:
+      if (CasillaAccesibleIngeniero(st,terreno,altura)){
+        next = NextCasillaIngeniero(st);
+      }
+      break;
+    case TURN_SR: next.site.brujula = (Orientacion) ((next.site.brujula+1)%8);  break;
+    case TURN_SL: next.site.brujula = (Orientacion) ((next.site.brujula+7)%8);  break;
+    case JUMP:
+      if(CasillaAccesibleIngeniero(st,terreno,altura)){
+        EstadoI middle = NextCasillaIngeniero(st);
+        if(CasillaAccesibleIngeniero(middle,terreno,altura)) next = NextCasillaIngeniero(middle);
+      }
+  }
+  return next;
+}
+
+/**
+ * @brief Devuelve si el estado esta o no en la lista
+ * @param st Estado actual   
+ * @param lista Lista de estados
+ * @return true si el estado esta contenido en la lista o false en caso contrario
+ */
+bool Find (const NodoI & st, const list<NodoI> &lista){
+  auto it = lista.begin();
+  while (it != lista.end() and !((*it) == st)){
+    it++;
+  }
+  return (it != lista.end());
+}
+
+list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const EstadoI &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
+
+  NodoI current_node;                 // Nodo actual, inicialmente vale nodo_inicial
+  queue<NodoI> frontier;              // Cola con nodos pendientes de explorar, mas eficiente y orden FIFO
+  set<NodoI> explored;                // Set con nodos explorados (no tiene en cuenta en sobrecarga la secuencia)
+  list<Action> path;                  // Secuencia de acciones encontrada como solucion
+
+  current_node.estado = inicio;
+  frontier.push(current_node);
+
+  while(!frontier.empty()){
+
+    // 1. Sacar nodo
+    current_node = frontier.front();
+    frontier.pop();
+
+    // 2. Si el nodo ya esta se hace skip
+    if(explored.find(current_node) != explored.end())
+      continue;
+
+    // 3. Actualizar zapatillas
+    if(terreno[current_node.estado.site.f][current_node.estado.site.c] == 'D')
+      current_node.estado.zapatillas = true; 
+
+    // 4. Marcar como explorado
+    explored.insert(current_node); 
+
+    // 5. Comprobar solucion
+    if(current_node.estado.site.f == final.site.f && current_node.estado.site.c == final.site.c)
+      return current_node.secuencia;
+
+    //----------------------- WALK -------------------------------------------------------//
+    NodoI child_Walk = current_node;
+    child_Walk.estado = applyI(WALK, current_node.estado, terreno, altura);
+
+    if (explored.find(child_Walk) == explored.end()){
+      child_Walk.secuencia.push_back(WALK);
+      frontier.push(child_Walk);
+    }
+    //----------------------- JUMP -------------------------------------------------------//
+    NodoI child_Jump = current_node;
+    child_Jump.estado = applyI(JUMP, current_node.estado, terreno, altura);
+
+    if (explored.find(child_Jump) == explored.end()){
+      child_Jump.secuencia.push_back(JUMP);
+      frontier.push(child_Jump);
+    }
+    //----------------------- TURN_SR -------------------------------------------------------//
+    NodoI child_TurnSR = current_node;
+    child_TurnSR.estado = applyI(TURN_SR, current_node.estado, terreno, altura);
+
+    if(explored.find(child_TurnSR) == explored.end()){
+      child_TurnSR.secuencia.push_back(TURN_SR);
+      frontier.push(child_TurnSR);
+    }
+    
+    //----------------------- TURN_SL -------------------------------------------------------//
+    NodoI child_TurnSL = current_node;
+    child_TurnSL.estado = applyI(TURN_SL, current_node.estado, terreno, altura);
+
+    if(explored.find(child_TurnSL) == explored.end()){
+      child_TurnSL.secuencia.push_back(TURN_SL);
+      frontier.push(child_TurnSL);
+    }
+  }
+
+  return path;
+}
+
+// =========================================================================
 // NIVEL 2
 // =========================================================================
 
@@ -413,9 +549,38 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_1(Sensores sensores
  */
 Action ComportamientoIngeniero::ComportamientoIngenieroNivel_2(Sensores sensores)
 {
-  // TODO: Implementar búsqueda para el Nivel 2.
-  return IDLE;
+  Action accion = IDLE;
+
+  if(!hayPlan){
+    // Invocar al metodo de busqueda aqui
+    EstadoI inicio, fin;
+    inicio.site.f = sensores.posF;
+    inicio.site.c = sensores.posC;
+    inicio.site.brujula = sensores.rumbo;
+    inicio.zapatillas = tiene_zapatillas;
+    fin.site.f = sensores.BelPosF;
+    fin.site.c = sensores.BelPosC;
+    plan = B_Anchura(inicio, fin, mapaResultado, mapaCotas);
+    VisualizaPlan(inicio.site,plan);
+    hayPlan = plan.size() != 0 ;
+  }
+
+  // Si hay plan se saca la siguiente accion (front) y se elimina (pop)
+  if(hayPlan && plan.size() > 0){
+    accion = plan.front();
+    plan.pop_front();
+  }
+
+  // Si la lista de acciones queda vacia es que no hay plan
+  if(plan.size() == 0){
+    hayPlan = false;
+  }
+  return accion;
 }
+
+// =========================================================================
+// NIVEL 3
+// =========================================================================
 
 /**
  * @brief Comportamiento del ingeniero para el Nivel 3.
