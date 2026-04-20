@@ -56,7 +56,7 @@
       node.estado.site.brujula) return true;
       else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula ==
       node.estado.site.brujula and estado.zapatillas < node.estado.zapatillas) return true;
-    else return false;
+      else return false;
     }
   };
 

@@ -628,12 +628,12 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
     current_node = frontier.top();
     frontier.pop();
 
+    EstadoT st = current_node.estado;
+    float coste_actual = current_node.coste1; 
+
     // 2. Actualizar zapatillas
     if(terreno[current_node.estado.site.f][current_node.estado.site.c] == 'D')
       current_node.estado.zapatillas = true; 
-
-    EstadoT st = current_node.estado;
-    float coste_actual = current_node.coste1; 
 
     // 3. Si cuesta mas se skip
     if (menor_coste.count(st) && current_node.coste1 > menor_coste[st])
@@ -652,7 +652,7 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
     // Actualizar valores coste
     child_Walk.coste1 = current_node.coste1 + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c], WALK, 
       altura[current_node.estado.site.f][current_node.estado.site.c], altura[child_Walk.estado.site.f][child_Walk.estado.site.c]);
-    child_Walk.coste2 = 1.0f * (abs(child_Walk.estado.site.f - final.site.f) + abs(child_Walk.estado.site.c - final.site.c));
+    child_Walk.coste2 = max(abs(child_Walk.estado.site.f - final.site.f),abs(child_Walk.estado.site.c - final.site.c));
 
     child_Walk.coste = child_Walk.coste1 + child_Walk.coste2;
 
@@ -671,7 +671,7 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
 
     // Actualizar valores coste
     child_TurnSR.coste1 = current_node.coste1 + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c], TURN_SR, 1, 1);
-    child_TurnSR.coste2 = 1.0f * (abs(child_TurnSR.estado.site.f - final.site.f) + abs(child_TurnSR.estado.site.c - final.site.c));
+    child_TurnSR.coste2 = max(abs(child_TurnSR.estado.site.f - final.site.f), abs(child_TurnSR.estado.site.c - final.site.c));
     child_TurnSR.coste = child_TurnSR.coste1 + child_TurnSR.coste2;
 
     // Introducir hijo en resultado y "por explorar"
@@ -688,7 +688,7 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
 
     // Actualizar valores coste
     child_TurnSL.coste1 = current_node.coste1 + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c], TURN_SL, 1, 1);
-    child_TurnSL.coste2 = 1.0f * (abs(child_TurnSL.estado.site.f - final.site.f) + abs(child_TurnSL.estado.site.c - final.site.c));
+    child_TurnSL.coste2 = max(abs(child_TurnSL.estado.site.f - final.site.f),abs(child_TurnSL.estado.site.c - final.site.c));
     child_TurnSL.coste = child_TurnSL.coste1 + child_TurnSL.coste2;
 
     // Introducir hijo en resultado y "por explorar"
