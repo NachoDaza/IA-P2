@@ -20,19 +20,30 @@
  * El técnico colabora con el ingeniero para resolver el problema de instalación de tuberías
  */
 
- // Struct para representar un estado en nivel E del tecnico
+ // Struct para representar un estado en nivel 3 del tecnico
   struct EstadoT{
     ubicacion site;
     bool zapatillas;
     bool operator==(const EstadoT &st) const{
       return site == st.site && zapatillas == st.zapatillas;
     }
+    bool operator<(const EstadoT &st) const{
+      if (site.f < st.site.f) return true;
+      if (site.f == st.site.f && site.c < st.site.c) return true;
+      if (site.f == st.site.f && site.c == st.site.c && site.brujula < st.site.brujula) return true;
+      if (site.f == st.site.f && site.c == st.site.c && site.brujula == st.site.brujula && zapatillas < st.zapatillas) return true;
+      return false;
+    }
   };
 
-  // Sturct para representar el nodo en el nivel E del tecnico
+  // Sturct para representar el nodo en el nivel 3 del tecnico
   struct NodoT{
     EstadoT estado;
     list<Action> secuencia;                       // Almacena acciones realizadas desde el estado inicial
+
+    float coste1;                                 // Coste desde el inicio (real)
+    float coste2;                                 // Coste hasta el final (ideal)
+    float coste;                                  // Coste total
 
     bool operator==(const NodoT &node) const{
       return estado == node.estado;
@@ -46,6 +57,13 @@
       else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula ==
       node.estado.site.brujula and estado.zapatillas < node.estado.zapatillas) return true;
     else return false;
+    }
+  };
+
+  // Struct para comparar nodos en la cola con prioridad, menor f mayor prioridad
+  struct CompareNodoT{
+    bool operator()(const NodoT &a, const NodoT &b) const {
+      return a.coste > b.coste;  
     }
   };
 
@@ -321,6 +339,27 @@ private:
   */
   EstadoT applyT(Action accion, const EstadoT & st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
   
+  /**
+  * @brief Algoritmo busqueda estrella
+  * @param inicio Estado inicial de la busqueda
+  * @param final Estado final de la busqueda
+  * @param terreno Matriz que contiene la informacion del terreno
+  * @param altura Matriz que contiene la altura del mapa
+  * @return La secuencia de acciones para llegar al estado final
+  * @note Devuelve un plan vacio si no es posible encontrar un plan valido
+  */
+  list<Action> B_Estrella(const EstadoT &inicio, const EstadoT &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
+
+  /**
+   * @brief Obtiene el coste de hacer una accion en una casilla
+   * @param c Terreno actual
+   * @param a Accion a realizar
+   * @param i altura casilla actual
+   * @param j altura casilla destino
+   * @return Devuelve un float con el coste energetico al realizar la accion
+   */
+  float CosteAccionT(unsigned char c, Action a, unsigned char i, unsigned char j);
+
   // =========================================================================
   // VARIABLES DE ESTADO 
   // =========================================================================

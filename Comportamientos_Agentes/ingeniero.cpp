@@ -499,6 +499,7 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
     if(current_node.estado.site.f == final.site.f && current_node.estado.site.c == final.site.c)
       return current_node.secuencia;
 
+    // ANIADE HIJOS A EXPLORAR
     //----------------------- WALK -------------------------------------------------------//
     NodoI child_Walk = current_node;
     child_Walk.estado = applyI(WALK, current_node.estado, terreno, altura);
