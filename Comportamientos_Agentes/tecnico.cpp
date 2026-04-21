@@ -21,8 +21,7 @@ Action ComportamientoTecnico::think(Sensores sensores) {
     case 0: accion = ComportamientoTecnicoNivel_0(sensores); break;
     case 1: accion = ComportamientoTecnicoNivel_1(sensores); break;
     case 2: accion = ComportamientoTecnicoNivel_2(sensores); break;
-    //case 3: accion = ComportamientoTecnicoNivel_3(sensores); break;
-    case 3: accion = ComportamientoTecnicoNivel_E(sensores); break;
+    case 3: accion = ComportamientoTecnicoNivel_3(sensores); break;
     case 4: accion = ComportamientoTecnicoNivel_4(sensores); break;
     case 5: accion = ComportamientoTecnicoNivel_5(sensores); break;
     case 6: accion = ComportamientoTecnicoNivel_6(sensores); break;
@@ -387,7 +386,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_1(Sensores sensores) {
 }
 
 // =========================================================================
-// FUNCIONES AUXILIARES NIVEL E
+// FUNCIONES AUXILIARES NIVEL 3 TECNICO
 // =========================================================================
 
 EstadoT ComportamientoTecnico::NextCasillaTecnico(const EstadoT &st){
@@ -408,6 +407,7 @@ EstadoT ComportamientoTecnico::NextCasillaTecnico(const EstadoT &st){
 
 bool ComportamientoTecnico::CasillaAccesibleTecnico(const EstadoT &st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
   EstadoT next = NextCasillaTecnico(st);
+  if (next.site.f < 0 || next.site.c < 0 || next.site.f >= terreno.size() || next.site.c >= terreno[0].size()) return false;
   bool check1 = false, check2 = false, check3 = false;
 
   // Comprueba que no es precipicio ni muro
@@ -426,10 +426,9 @@ EstadoT ComportamientoTecnico::applyT(Action accion, const EstadoT & st, const v
   EstadoT next = st;
   switch(accion){
     case WALK:
-      if (CasillaAccesibleTecnico(st,terreno,altura)){
-        next = NextCasillaTecnico(st);
-      }
-      break;
+      if (!CasillaAccesibleTecnico(st,terreno,altura)) return st;
+      next = NextCasillaTecnico(st);
+      break;  
     case TURN_SR: next.site.brujula = (Orientacion) ((next.site.brujula+1)%8);  break;
     case TURN_SL: next.site.brujula = (Orientacion) ((next.site.brujula+7)%8);  break;
   }
@@ -450,123 +449,7 @@ bool Find (const NodoT & st, const list<NodoT> &lista){
   return (it != lista.end());
 }
 
-list<Action> ComportamientoTecnico::B_Anchura(const EstadoT &inicio, const EstadoT &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
-
-  NodoT current_node;                 // Nodo actual, inicialmente vale nodo_inicial
-  list<NodoT> frontier;               // Lista con nodos pendientes de explorar       CAMBIAR EN N2 Y N3
-  set<NodoT> explored;                // Set con nodos explorados
-  list<Action> path;                  // Secuencia de acciones encontrada como solucion
-
-  current_node.estado = inicio;
-  frontier.push_back(current_node);
-
-  bool SolutionFound = (current_node.estado.site.f == final.site.f && current_node.estado.site.c == final.site.c);
-
-  while(!SolutionFound && !frontier.empty()){
-
-    // Saco de por explorar y meto en exploradas
-    frontier.pop_front();
-    explored.insert(current_node);
-
-    // Compruebo si estoy en una casilla que da las zapatillas
-    if(terreno[current_node.estado.site.f][current_node.estado.site.c] == 'D'){
-      current_node.estado.zapatillas = true;
-    }
-
-    // Genero el hijo resultante de aplicar la accion walk
-    NodoT child_Walk = current_node;
-    child_Walk.estado = applyT(WALK, current_node.estado, terreno, altura);
-
-    // Compruebo si el hijo es la solucion
-    if(child_Walk.estado.site.f == final.site.f && child_Walk.estado.site.c == final.site.c){
-      child_Walk.secuencia.push_back(WALK);
-      current_node = child_Walk;
-      SolutionFound = true;
-    }
-
-    // Si no esta explorado se aniade a por explorar y a secuencia
-    else if (explored.find(child_Walk) == explored.end()){
-      child_Walk.secuencia.push_back(WALK);
-      frontier.push_back(child_Walk);
-    }
-
-    // El hijo resultante de aplicar la accion TURN_SR
-    if(!SolutionFound){
-      NodoT child_TurnSR = current_node;
-      child_TurnSR.estado = applyT(TURN_SR, current_node.estado, terreno, altura);
-      if(explored.find(child_TurnSR) == explored.end()){
-        child_TurnSR.secuencia.push_back(TURN_SR);
-        frontier.push_back(child_TurnSR);
-      }
-    }
-
-    // El hijo resultante de aplicar la accion TURN_SL
-    if(!SolutionFound){
-      NodoT child_TurnSL = current_node;
-      child_TurnSL.estado = applyT(TURN_SL, current_node.estado, terreno, altura);
-      if(explored.find(child_TurnSL) == explored.end()){
-        child_TurnSL.secuencia.push_back(TURN_SL);
-        frontier.push_back(child_TurnSL);
-      }
-    }
-
-    // Paso a evaluar el siguiente nodo en la lista "frontier"
-    if(!SolutionFound && !frontier.empty()){
-      current_node = frontier.front();
-      while(explored.find(current_node) != explored.end() && !frontier.empty()){
-        frontier.pop_front();
-        current_node = frontier.front();
-      }
-    }
-  }
-
-  // Devuelvo el camino encontrado
-    if(SolutionFound){
-      path = current_node.secuencia;
-    }
-    return path;
-}
-
-// =========================================================================
-// NIVEL E
-// =========================================================================
-
-Action ComportamientoTecnico::ComportamientoTecnicoNivel_E(Sensores sensores){
-
-  Action accion = IDLE;
-
-  if(!hayPlan){
-    // Invocar al metodo de busqueda aqui
-    EstadoT inicio, fin;
-    inicio.site.f = sensores.posF;
-    inicio.site.c = sensores.posC;
-    inicio.site.brujula = sensores.rumbo;
-    inicio.zapatillas = tiene_zapatillas;
-    fin.site.f = sensores.BelPosF;
-    fin.site.c = sensores.BelPosC;
-    plan = B_Anchura(inicio, fin, mapaResultado, mapaCotas);
-    VisualizaPlan(inicio.site,plan);
-    hayPlan = plan.size() != 0 ;
-  }
-
-  // Si hay plan se saca la siguiente accion (front) y se elimina (pop)
-  if(hayPlan && plan.size() > 0){
-    accion = plan.front();
-    plan.pop_front();
-  }
-
-  // Si la lista de acciones queda vacia es que no hay plan
-  if(plan.size() == 0){
-    hayPlan = false;
-  }
-  return accion;
-}
-
-// =========================================================================
-// FUNCIONES AUXILIARES NIVEL 3 TECNICO
-// =========================================================================
-
-float ComportamientoTecnico::CosteAccionT(unsigned char c, Action a, unsigned char i, unsigned char j){
+float ComportamientoTecnico::CosteAccionT(unsigned char c, Action a, int i, int j){
   int coste_accion = 0;
   switch (a)
   {
@@ -602,107 +485,85 @@ float ComportamientoTecnico::CosteAccionT(unsigned char c, Action a, unsigned ch
     break;
   }
   // Esto para el coste extra por desnivel, aplicable a casillas A H S
-  if(a == WALK && i > j && coste_accion != 1.0f) coste_accion = coste_accion -2;
-  if(a == WALK && i < j && coste_accion != 1.0f) coste_accion = coste_accion + 5;
+  if(a == WALK && i > j && coste_accion > 2) coste_accion = coste_accion -2;
+  if(a == WALK && i < j && coste_accion > 2) coste_accion = coste_accion + 5;
   return coste_accion;
 }
 
 list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const EstadoT &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
 
-  NodoT current_node;                 // Nodo actual, inicialmente vale nodo_inicial
   priority_queue<NodoT, vector<NodoT>, CompareNodoT> frontier;     // Cola con prioridad para ordenar segun costes energia
-  map<EstadoT, float> menor_coste;    // Map para guardar menor coste para llegar al estadoT
-  list<Action> path;                  // Secuencia de acciones encontrada como solucion
+  map<EstadoT, int> best;                                        // CLOSED + mejor estado conocido
+
+  NodoT current_node;                 // Nodo actual, inicialmente vale nodo_inicial
 
   // Inicializar nodo
   current_node.estado = inicio;
-  current_node.coste1 = 0;
-  current_node.coste2 =  max(abs(inicio.site.f - final.site.f),abs(inicio.site.c - final.site.c));
-  current_node.coste = current_node.coste1 + current_node.coste2;
+  current_node.g = 0;
+  current_node.h = (abs(inicio.site.f - final.site.f) + abs(inicio.site.c - final.site.c));
+  if (terreno[inicio.site.f][inicio.site.c] == 'D') current_node.estado.zapatillas = true;
+  current_node.secuencia.clear();
   frontier.push(current_node);
-  menor_coste[inicio] = 0;
+  best[inicio] = 0;
 
   while(!frontier.empty()){
 
-    // 1. Sacar mejor nodo (menor coste)
+    // 1. Sacar mejor nodo de abiertos (menor coste)
     current_node = frontier.top();
     frontier.pop();
 
-    EstadoT st = current_node.estado;
-    float coste_actual = current_node.coste1; 
-
-    // 2. Actualizar zapatillas
-    if(terreno[current_node.estado.site.f][current_node.estado.site.c] == 'D')
-      current_node.estado.zapatillas = true; 
-
-    // 3. Si cuesta mas se skip
-    if (menor_coste.count(st) && current_node.coste1 > menor_coste[st])
+    // 2. Ignorar nodos rep o peores
+    auto itBest = best.find(current_node.estado);
+    if (itBest != best.end() && current_node.g > itBest->second)
       continue;
-    menor_coste[st] = current_node.coste1;
-    
-    // 4. Comprobar solucion
-    if(st.site.f == final.site.f && st.site.c == final.site.c)
-      return current_node.secuencia;
 
-    // ANIADE HIJOS A EXPLORAR
-    //----------------------- WALK -------------------------------------------------------//
-    NodoT child_Walk = current_node;
-    child_Walk.estado = applyT(WALK, current_node.estado, terreno, altura);
+    // 3. Comprobar nodo objetivo (solucion)
+    if(current_node.estado.site.f == final.site.f && current_node.estado.site.c == final.site.c)
+      return current_node.secuencia;    
 
-    // Actualizar valores coste
-    child_Walk.coste1 = current_node.coste1 + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c], WALK, 
-      altura[current_node.estado.site.f][current_node.estado.site.c], altura[child_Walk.estado.site.f][child_Walk.estado.site.c]);
-    child_Walk.coste2 = max(abs(child_Walk.estado.site.f - final.site.f),abs(child_Walk.estado.site.c - final.site.c));
+    // 4. Expandir nodo
+    //----------------------- HIJOS -------------------------------------------------------//
+    vector<Action> acciones = {WALK, TURN_SR, TURN_SL};
 
-    child_Walk.coste = child_Walk.coste1 + child_Walk.coste2;
+    for(Action a : acciones){
 
-    // Introducir hijo en resultado y "por explorar"
-    child_Walk.secuencia.push_back(WALK);
+      EstadoT next = applyT(a, current_node.estado, terreno, altura);
 
-    if(!menor_coste.count(child_Walk.estado) || child_Walk.coste1 < menor_coste[child_Walk.estado]){
+      if(a == WALK){
+        if(next.site.f < 0 || next.site.c < 0 || next.site.f >= terreno.size() || next.site.c >= terreno[0].size())
+        continue;
+      }
+
+      NodoT hijo = current_node;
+      hijo.estado = next;
+
+      // Comprobamos zapatillas
+      if (terreno[hijo.estado.site.f][hijo.estado.site.c] == 'D') {
+        hijo.estado.zapatillas = true;
+      }
       
-      menor_coste[child_Walk.estado] = child_Walk.coste1;
-      frontier.push(child_Walk);
-    }
-    
-    //----------------------- TURN_SR -------------------------------------------------------//
-    NodoT child_TurnSR = current_node;
-    child_TurnSR.estado = applyT(TURN_SR, current_node.estado, terreno, altura);
+      int h1 = (int)altura[current_node.estado.site.f][current_node.estado.site.c];
+      int h2 = (int)altura[hijo.estado.site.f][hijo.estado.site.c];
+      hijo.g = current_node.g + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c],
+          a, h1, h2);
 
-    // Actualizar valores coste
-    child_TurnSR.coste1 = current_node.coste1 + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c], TURN_SR, 1, 1);
-    child_TurnSR.coste2 = max(abs(child_TurnSR.estado.site.f - final.site.f), abs(child_TurnSR.estado.site.c - final.site.c));
-    child_TurnSR.coste = child_TurnSR.coste1 + child_TurnSR.coste2;
+      hijo.h = (abs(hijo.estado.site.f - final.site.f) + abs(hijo.estado.site.c - final.site.c));
 
-    // Introducir hijo en resultado y "por explorar"
-    child_TurnSR.secuencia.push_back(TURN_SR);
-    
-    if(!menor_coste.count(child_TurnSR.estado) || child_TurnSR.coste1 < menor_coste[child_TurnSR.estado]){
-      menor_coste[child_TurnSR.estado] = child_TurnSR.coste1;
-      frontier.push(child_TurnSR);
-    }
-    
-    //----------------------- TURN_SL -------------------------------------------------------//
-    NodoT child_TurnSL = current_node;
-    child_TurnSL.estado = applyT(TURN_SL, current_node.estado, terreno, altura);
+      hijo.secuencia = current_node.secuencia;
+      hijo.secuencia.push_back(a);
 
-    // Actualizar valores coste
-    child_TurnSL.coste1 = current_node.coste1 + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c], TURN_SL, 1, 1);
-    child_TurnSL.coste2 = max(abs(child_TurnSL.estado.site.f - final.site.f),abs(child_TurnSL.estado.site.c - final.site.c));
-    child_TurnSL.coste = child_TurnSL.coste1 + child_TurnSL.coste2;
+      // Si es mejor camino o uno nuevo
+      auto it = best.find(hijo.estado);
+      if (it != best.end() && hijo.g >= it->second)
+        continue;
 
-    // Introducir hijo en resultado y "por explorar"
-    child_TurnSL.secuencia.push_back(TURN_SL);
-    
-    if(!menor_coste.count(child_TurnSL.estado) || child_TurnSL.coste1 < menor_coste[child_TurnSL.estado]){
-      menor_coste[child_TurnSL.estado] = child_TurnSL.coste1;
-      frontier.push(child_TurnSL);
+      best[hijo.estado] = hijo.g;
+      frontier.push(hijo);
     }
   }
-
-  return path;
+  return {};
 }
-
+  
 // =========================================================================
 // NIVEL 2 y 3
 // =========================================================================

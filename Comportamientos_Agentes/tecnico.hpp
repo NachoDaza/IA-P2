@@ -6,6 +6,7 @@
 #include <thread>
 #include <list>
 #include <set>
+#include <climits>
 
 #include "comportamientos/comportamiento.hpp"
 
@@ -30,40 +31,31 @@
     bool operator<(const EstadoT &st) const{
       if (site.f != st.site.f) return site.f < st.site.f;
       if (site.c != st.site.c) return site.c < st.site.c;
-      if (site.brujula != st.site.brujula) return site.brujula < st.site.brujula;
       return zapatillas < st.zapatillas;
-      return false;
     }
   };
 
   // Sturct para representar el nodo en el nivel 3 del tecnico
   struct NodoT{
     EstadoT estado;
-    list<Action> secuencia;                       // Almacena acciones realizadas desde el estado inicial
+    list<Action> secuencia;                     // Almacena acciones realizadas desde el estado inicial
 
-    float coste1;                                 // Coste desde el inicio (real)
-    float coste2;                                 // Coste hasta el final (ideal)
-    float coste;                                  // Coste total
+    int g;                                      // Coste desde el inicio (real)
+    int h;                                      // Coste hasta el final (ideal)
 
     bool operator==(const NodoT &node) const{
       return estado == node.estado;
-    }
-
-    bool operator<(const NodoT &node) const{
-      if (estado.site.f < node.estado.site.f) return true;
-      else if (estado.site.f == node.estado.site.f and estado.site.c < node.estado.site.c) return true;
-      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula <
-      node.estado.site.brujula) return true;
-      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula ==
-      node.estado.site.brujula and estado.zapatillas < node.estado.zapatillas) return true;
-      else return false;
     }
   };
 
   // Struct para comparar nodos en la cola con prioridad, menor f mayor prioridad
   struct CompareNodoT{
     bool operator()(const NodoT &a, const NodoT &b) const {
-      return a.coste > b.coste;  
+      int fa = a.g + a.h;  
+      int fb = b.g + b.h;
+      if (fa > fb) return true;
+      else if(fa == fb) return a.g > b.g;
+      else return false; 
     }
   };
 
@@ -103,7 +95,6 @@ public:
     // Inicializar Variables de Estado
     hayPlan = false;
     tiene_zapatillas = false;
-
   }
 
   ComportamientoTecnico(const ComportamientoTecnico &comport): Comportamiento(comport) {}
@@ -140,13 +131,6 @@ public:
  * @return Acción a realizar.
  */
   Action ComportamientoTecnicoNivel_1(Sensores sensores);
-
-  /**
- * @brief Comportamiento del técnico para el tutorial 2.
- * @param sensores Datos actuales de los sensores.
- * @return Acción a realizar.
- */
-  Action ComportamientoTecnicoNivel_E(Sensores sensores);
   
 /**
  * @brief Comportamiento del técnico para el Nivel 2.
@@ -303,17 +287,6 @@ private:
   int VeoCasillaExplorableT(char i, char c, char d, int otro_agente, const Sensores &sensores);
 
   /**
-  * @brief Primera aproximacion a la busqueda en anchura
-  * @param inicio Estado inicial de la busqueda
-  * @param final Estado final de la busqueda
-  * @param terreno Matriz que contiene la informacion del terreno
-  * @param altura Matriz que contiene la altura del mapa
-  * @return La secuencia de acciones para llegar al estado final
-  * @note Devuelve un plan vacio si no es posible encontrar un plan valido
-  */
-  list<Action> B_Anchura(const EstadoT &inicio, const EstadoT &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
-
-  /**
   * @brief Obtiene el estado en el que queda el tecnico tras realizar una accion
   * @param st Estado actual
   * @return devuelve estado en el que quedaria el agente tras realizar accion
@@ -358,7 +331,7 @@ private:
    * @param j altura casilla destino
    * @return Devuelve un float con el coste energetico al realizar la accion
    */
-  float CosteAccionT(unsigned char c, Action a, unsigned char i, unsigned char j);
+  float CosteAccionT(unsigned char c, Action a, int i, int j);
 
   // =========================================================================
   // VARIABLES DE ESTADO 
