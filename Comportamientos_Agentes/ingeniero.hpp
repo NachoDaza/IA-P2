@@ -4,7 +4,7 @@
 #include <chrono>
 #include <list>
 #include <map>
-#include <set>
+#include <set>  
 #include <thread>
 #include <time.h>
 
@@ -17,6 +17,12 @@
     bool operator==(const EstadoI &st) const{
       return site == st.site && zapatillas == st.zapatillas;
     }
+    bool operator<(const EstadoI &st) const {
+      if (site.f != st.site.f) return site.f < st.site.f;
+      if (site.c != st.site.c) return site.c < st.site.c;
+      if (site.brujula != st.site.brujula) return site.brujula < st.site.brujula;
+      return zapatillas < st.zapatillas;
+    }
   };
 
   // Sturct para representar el nodo en el nivel 2 del ingeniero
@@ -26,16 +32,6 @@
 
     bool operator==(const NodoI &node) const{
       return estado == node.estado;
-    }
-
-    bool operator<(const NodoI &node) const{
-      if (estado.site.f < node.estado.site.f) return true;
-      else if (estado.site.f == node.estado.site.f and estado.site.c < node.estado.site.c) return true;
-      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula <
-      node.estado.site.brujula) return true;
-      else if (estado.site.f == node.estado.site.f and estado.site.c == node.estado.site.c and estado.site.brujula ==
-      node.estado.site.brujula and estado.zapatillas < node.estado.zapatillas) return true;
-    else return false;
     }
   };
 

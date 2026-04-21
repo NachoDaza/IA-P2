@@ -425,6 +425,9 @@ bool ComportamientoIngeniero::CasillaAccesibleIngeniero(const EstadoI &st, const
   EstadoI next = NextCasillaIngeniero(st);
   bool check1 = false, check2 = false;
 
+  // Comprueba limites
+  if(next.site.f < 0 || next.site.f >= terreno.size() || next.site.c < 0 || next.site.c >= terreno[0].size())
+    return false;
   // Comprueba que no es precipicio ni muro ni bosque (casillas no transitables para ingeniero)
   check1 = terreno[next.site.f][next.site.c] != 'P' && terreno[next.site.f][next.site.c] != 'M'  && terreno[next.site.f][next.site.c] != 'B';
 
@@ -446,10 +449,19 @@ EstadoI ComportamientoIngeniero::applyI(Action accion, const EstadoI & st, const
     case TURN_SR: next.site.brujula = (Orientacion) ((next.site.brujula+1)%8);  break;
     case TURN_SL: next.site.brujula = (Orientacion) ((next.site.brujula+7)%8);  break;
     case JUMP:
-      if(CasillaAccesibleIngeniero(st,terreno,altura)){
-        EstadoI middle = NextCasillaIngeniero(st);
-        if(CasillaAccesibleIngeniero(middle,terreno,altura)) next = NextCasillaIngeniero(middle);
+      EstadoI middle = NextCasillaIngeniero(st);
+      EstadoI end = NextCasillaIngeniero(middle);
+
+      if(end.site.f < 0 || end.site.f >= terreno.size() || end.site.c < 0 || end.site.c >= terreno[0].size()) 
+        return st;
+
+      if(CasillaAccesibleIngeniero(st, terreno, altura) && CasillaAccesibleIngeniero(middle, terreno, altura)){
+        int h0 = altura[st.site.f][st.site.c];
+        int h2 = altura[end.site.f][end.site.c];
+        if((st.zapatillas && abs(h2 - h0) < 3) || (!st.zapatillas && (abs(h2 - h0) < 2)))
+          next = end;    
       }
+    break;
   }
   return next;
 }
@@ -472,7 +484,7 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
 
   NodoI current_node;                 // Nodo actual, inicialmente vale nodo_inicial
   queue<NodoI> frontier;              // Cola con nodos pendientes de explorar, mas eficiente y orden FIFO
-  set<NodoI> explored;                // Set con nodos explorados (no tiene en cuenta en sobrecarga la secuencia)
+  set<EstadoI> explored;              // Set con estados explorados (no tiene en cuenta en sobrecarga la secuencia)
   list<Action> path;                  // Secuencia de acciones encontrada como solucion
 
   current_node.estado = inicio;
@@ -485,7 +497,7 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
     frontier.pop();
 
     // 2. Si el nodo ya esta se hace skip
-    if(explored.find(current_node) != explored.end())
+    if(explored.count(current_node.estado))
       continue;
 
     // 3. Actualizar zapatillas
@@ -493,7 +505,7 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
       current_node.estado.zapatillas = true; 
 
     // 4. Marcar como explorado
-    explored.insert(current_node); 
+    explored.insert(current_node.estado); 
 
     // 5. Comprobar solucion
     if(current_node.estado.site.f == final.site.f && current_node.estado.site.c == final.site.c)
@@ -504,7 +516,7 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
     NodoI child_Walk = current_node;
     child_Walk.estado = applyI(WALK, current_node.estado, terreno, altura);
 
-    if (explored.find(child_Walk) == explored.end()){
+    if (!explored.count(child_Walk.estado)){
       child_Walk.secuencia.push_back(WALK);
       frontier.push(child_Walk);
     }
@@ -512,7 +524,7 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
     NodoI child_Jump = current_node;
     child_Jump.estado = applyI(JUMP, current_node.estado, terreno, altura);
 
-    if (explored.find(child_Jump) == explored.end()){
+    if (!explored.count(child_Jump.estado)){
       child_Jump.secuencia.push_back(JUMP);
       frontier.push(child_Jump);
     }
@@ -520,16 +532,15 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
     NodoI child_TurnSR = current_node;
     child_TurnSR.estado = applyI(TURN_SR, current_node.estado, terreno, altura);
 
-    if(explored.find(child_TurnSR) == explored.end()){
+    if (!explored.count(child_TurnSR.estado)){
       child_TurnSR.secuencia.push_back(TURN_SR);
       frontier.push(child_TurnSR);
     }
-    
     //----------------------- TURN_SL -------------------------------------------------------//
     NodoI child_TurnSL = current_node;
     child_TurnSL.estado = applyI(TURN_SL, current_node.estado, terreno, altura);
 
-    if(explored.find(child_TurnSL) == explored.end()){
+    if (!explored.count(child_TurnSL.estado)){
       child_TurnSL.secuencia.push_back(TURN_SL);
       frontier.push(child_TurnSL);
     }
