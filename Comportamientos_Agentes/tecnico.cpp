@@ -500,7 +500,7 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
   // Inicializar nodo
   current_node.estado = inicio;
   current_node.g = 0;
-  current_node.h = (abs(inicio.site.f - final.site.f) + abs(inicio.site.c - final.site.c));
+  current_node.h = max(abs(inicio.site.f - final.site.f), abs(inicio.site.c - final.site.c));
   if (terreno[inicio.site.f][inicio.site.c] == 'D') current_node.estado.zapatillas = true;
   current_node.secuencia.clear();
   frontier.push(current_node);
@@ -531,7 +531,7 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
 
       if(a == WALK){
         if(next.site.f < 0 || next.site.c < 0 || next.site.f >= terreno.size() || next.site.c >= terreno[0].size())
-        continue;
+          continue;
       }
 
       NodoT hijo = current_node;
@@ -547,7 +547,7 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
       hijo.g = current_node.g + CosteAccionT(terreno[current_node.estado.site.f][current_node.estado.site.c],
           a, h1, h2);
 
-      hijo.h = (abs(hijo.estado.site.f - final.site.f) + abs(hijo.estado.site.c - final.site.c));
+      hijo.h = max(abs(hijo.estado.site.f - final.site.f),abs(hijo.estado.site.c - final.site.c));
 
       hijo.secuencia = current_node.secuencia;
       hijo.secuencia.push_back(a);
@@ -634,7 +634,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_3(Sensores sensores) {
     accion = plan.front();
 
     // Si hay conflicto con otro agente nose hace el pop
-    if((accion == WALK) && (sensores.agentes[2] != '_' || sensores.agentes[6] != '_')){
+    if((accion == WALK) && (sensores.agentes[2] != '_')){
       accion = IDLE;
     }else{
       plan.pop_front();
