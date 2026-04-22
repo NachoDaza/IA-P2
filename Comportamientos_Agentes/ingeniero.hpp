@@ -348,12 +348,11 @@ private:
   /**
   * @brief Calcula la lista de pasos para canalizar una tuberia entre dos estados usando el algoritmo A*
   * @param inicio Estado inicial de la busqueda
-  * @param final Estado final de la busqueda
   * @param terreno matriz con los accientes geograficos
   * @param altura matriz con la altura de las casillas
   * @return List<Paso> con la secuencia de pasos para canalizar la tuberia. Devuelve una lista vacia si no es posible canalizar
   */
-  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, const EstadoI &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
+  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
 
   // =========================================================================
   // VARIABLES DE ESTADO 

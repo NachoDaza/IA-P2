@@ -646,7 +646,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores
 // FUNCIONEES AUXILIARES NIVEL 4
 // =========================================================================
 
-ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const EstadoI &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
+ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
   
   priority_queue<NodoTuberiaI, vector<NodoTuberiaI>, CompareNodoTuberiaI> frontier;
   set<EstadoTuberiaI> explored;
@@ -660,10 +660,16 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
             root.estado.altura_modificada[i][j] = altura[i][j];
 
   root.g = 0;
-  root.h = abs(inicio.site.f - final.site.f) + abs(inicio.site.c - final.site.c);
+  root.h = 0;
   root.f = root.g + root.h;
-
   root.plan.clear();
+
+  Paso p0;
+  p0.fil = inicio.site.f;
+  p0.col = inicio.site.c;
+  p0.op = INSTALL;
+
+  root.plan.push_back(p0);
 
   frontier.push(root);
 
@@ -676,7 +682,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
     NodoTuberiaI current = frontier.top();
     frontier.pop();
 
-    if (current.estado.f == final.site.f && current.estado.c == final.site.c)
+    if (terreno[current.estado.f][current.estado.c] == 'U')
       return current.plan;
     
     if (explored.count(current.estado))
@@ -708,7 +714,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       child.estado.c = nc;
 
       child.g = current.g + 1;
-      child.h = abs(nf - final.site.f) + abs(nc - final.site.c);
+      child.h = abs(nf - current.estado.f) + abs(nc - current.estado.c);
       child.f = child.g + child.h;
 
       Paso p;
@@ -766,7 +772,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
 
     // Planificacion minimzando tuberias e install
     // list<Paso> y un paso tiene fil, col y op (+1 subir, 0 nada, -1 bajar)
-    plan_tuberias = B_Estrella_Tuberias(inicio, fin, mapaResultado, mapaCotas);
+    plan_tuberias = B_Estrella_Tuberias(inicio, mapaResultado, mapaCotas);
 
     // Visualizacion del plan y tuberias, NO PUEDO PASAR INICIO como st...
     VisualizaRedTuberias(plan_tuberias);
