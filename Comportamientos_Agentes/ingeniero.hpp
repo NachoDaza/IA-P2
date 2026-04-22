@@ -42,15 +42,20 @@ struct EstadoTuberiaI {
   int f;
   int c;
   vector<vector<int>> altura_modificada;
+  vector<vector<bool>> usada;
+
+  bool operator==(const EstadoTuberiaI &other) const {
+    return f == other.f && c == other.c && altura_modificada == other.altura_modificada && usada == other.usada;
+  }
 
   bool operator<(const EstadoTuberiaI &other) const {
     if (f != other.f) return f < other.f;
     if (c != other.c) return c < other.c;
-    return altura_modificada < other.altura_modificada;
-  }
 
-  bool operator==(const EstadoTuberiaI &other) const {
-    return f == other.f && c == other.c && altura_modificada == other.altura_modificada;
+    if (altura_modificada != other.altura_modificada)
+        return altura_modificada < other.altura_modificada;
+      
+    return usada < other.usada;
   }
 };
 
