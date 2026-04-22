@@ -642,6 +642,93 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores
   return TURN_SR;
 }
 
+// =========================================================================
+// FUNCIONEES AUXILIARES NIVEL 4
+// =========================================================================
+
+ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const EstadoI &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
+  
+  priority_queue<NodoTuberiaI, vector<NodoTuberiaI>, CompareNodoTuberiaI> frontier;
+  set<EstadoTuberiaI> explored;
+
+  NodoTuberiaI root;
+  root.estado.f = inicio.site.f;
+  root.estado.c = inicio.site.c;
+  root.estado.altura_modificada = vector<vector<int>>(mapaCotas.size(), vector<int>(mapaCotas[0].size()));
+  for (int i = 0; i < altura.size(); i++)
+        for (int j = 0; j < altura[i].size(); j++)
+            root.estado.altura_modificada[i][j] = altura[i][j];
+
+  root.g = 0;
+  root.h = abs(inicio.site.f - final.site.f) + abs(inicio.site.c - final.site.c);
+  root.f = root.g + root.h;
+
+  root.plan.clear();
+
+  frontier.push(root);
+
+  const int df[4] = {-1, 1, 0, 0};
+  const int dc[4] = {0, 0, -1, 1};
+
+  while (!frontier.empty()) {
+
+    // 1. Sacar mejor nodo de abiertos
+    NodoTuberiaI current = frontier.top();
+    frontier.pop();
+
+    if (current.estado.f == final.site.f && current.estado.c == final.site.c)
+      return current.plan;
+    
+    if (explored.count(current.estado))
+      continue;
+
+    explored.insert(current.estado);
+
+    // 4. Expandir nodos hijos (4 movimientos posibles)
+    for (int i = 0; i < 4; i++) {
+
+      int nf = current.estado.f + df[i];
+      int nc = current.estado.c + dc[i];
+
+      // Comprobar limites
+      if (nf < 0 || nc < 0 || nf >= (int)terreno.size() || nc >= (int)terreno[0].size())
+        continue;
+
+      // Evitar precipicios y muros (no transitables para tuberias)
+      if (terreno[nf][nc] == 'P' || terreno[nf][nc] == 'M')
+        continue;
+
+      // Restriccion altura
+      int h_actual = current.estado.altura_modificada[current.estado.f][current.estado.c];
+      int h_siguiente = current.estado.altura_modificada[nf][nc];
+      if (h_actual > h_siguiente + 1) continue;
+
+      NodoTuberiaI child = current;
+      child.estado.f = nf;
+      child.estado.c = nc;
+
+      child.g = current.g + 1;
+      child.h = abs(nf - final.site.f) + abs(nc - final.site.c);
+      child.f = child.g + child.h;
+
+      Paso p;
+      p.fil = nf;
+      p.col = nc;
+      p.op = 0; // movimiento base
+
+      child.plan.push_back(p);
+
+      frontier.push(child);
+      
+    }
+  }
+  return ListaCasillasPlan();
+}  
+
+// =========================================================================
+// NIVEL 4
+// =========================================================================
+
 /**
  * @brief Comportamiento del ingeniero para el Nivel 4.
  * @param sensores Datos actuales de los sensores.
@@ -649,8 +736,68 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores
  */
 Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores)
 {
-  return IDLE;
+  Action accion = IDLE;
+
+  if (!hayPlanTuberias) {
+
+    EstadoI inicio, fin;
+
+    inicio.site.f = sensores.BelPosF;
+    inicio.site.c = sensores.BelPosC;
+    inicio.site.brujula = sensores.rumbo;
+    inicio.zapatillas = tiene_zapatillas;
+
+    // Buscar la planta tratamiento residuos
+    bool encontrado = false;
+
+    for (int f = 0; f < mapaResultado.size() && !encontrado; f++) {
+      for (int c = 0; c < mapaResultado[0].size() && !encontrado; c++) {
+        if (mapaResultado[f][c] == 'U') {
+          fin.site.f = f;
+          fin.site.c = c;
+          fin.site.brujula = norte;
+          fin.zapatillas = false;
+          encontrado = true;
+        }
+      }
+    }
+
+    if (!encontrado) return IDLE;
+
+    // Planificacion minimzando tuberias e install
+    // list<Paso> y un paso tiene fil, col y op (+1 subir, 0 nada, -1 bajar)
+    plan_tuberias = B_Estrella_Tuberias(inicio, fin, mapaResultado, mapaCotas);
+
+    // Visualizacion del plan y tuberias, NO PUEDO PASAR INICIO como st...
+    VisualizaRedTuberias(plan_tuberias);
+
+    hayPlanTuberias = !plan_tuberias.empty();
+  }
+
+  // Ejecutar plan (consumirlo)
+  if (hayPlanTuberias && !plan_tuberias.empty()) {
+
+    Paso p = plan_tuberias.front();
+    plan_tuberias.pop_front();
+    if(p.op == 1) accion = RAISE;
+    else if(p.op == -1) accion = DIG;
+    else accion = INSTALL;
+  }
+
+  if (plan_tuberias.empty()) {
+    hayPlanTuberias = false;
+  }
+
+  return accion;
 }
+
+// =========================================================================
+// FUNCIONES AUXILIARES NIVEL 5
+// =========================================================================
+
+// =========================================================================
+// NIVEL 5
+// =========================================================================
 
 /**
  * @brief Comportamiento del ingeniero para el Nivel 5.

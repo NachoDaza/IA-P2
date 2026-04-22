@@ -996,6 +996,7 @@ void ComportamientoTecnico::VisualizaPlan(const ubicacion &st,
       if (cst.f >= 0 && cst.f < mapaResultado.size() &&
           cst.c >= 0 && cst.c < mapaResultado[0].size())
         listaPlanCasillas.push_back({cst.f, cst.c, JUMP});
+        break;
     case WALK:
       switch (cst.brujula)
       {

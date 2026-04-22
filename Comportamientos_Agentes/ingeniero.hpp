@@ -10,30 +10,63 @@
 
 #include "comportamientos/comportamiento.hpp"
 
- // Struct para representar un estado en nivel 2 del ingeniero
-  struct EstadoI{
-    ubicacion site;
-    bool zapatillas;
-    bool operator==(const EstadoI &st) const{
-      return site == st.site && zapatillas == st.zapatillas;
-    }
-    bool operator<(const EstadoI &st) const {
-      if (site.f != st.site.f) return site.f < st.site.f;
-      if (site.c != st.site.c) return site.c < st.site.c;
-      if (site.brujula != st.site.brujula) return site.brujula < st.site.brujula;
-      return zapatillas < st.zapatillas;
-    }
-  };
+// Struct para representar un estado en nivel 2 del ingeniero
+struct EstadoI{
+  ubicacion site;
+  bool zapatillas;
 
-  // Sturct para representar el nodo en el nivel 2 del ingeniero
-  struct NodoI{
-    EstadoI estado;
-    list<Action> secuencia;                       // Almacena acciones realizadas desde el estado inicial
+  bool operator==(const EstadoI &st) const{
+    return site == st.site && zapatillas == st.zapatillas;
+  }
 
-    bool operator==(const NodoI &node) const{
-      return estado == node.estado;
-    }
-  };
+  bool operator<(const EstadoI &st) const {
+   if (site.f != st.site.f) return site.f < st.site.f;
+   if (site.c != st.site.c) return site.c < st.site.c;
+   if (site.brujula != st.site.brujula) return site.brujula < st.site.brujula;
+   return zapatillas < st.zapatillas;
+  }
+};
+
+// Sturct para representar el nodo en el nivel 2 del ingeniero
+struct NodoI{
+  EstadoI estado;
+  list<Action> secuencia;                       // Almacena acciones realizadas desde el estado inicial
+
+  bool operator==(const NodoI &node) const{
+    return estado == node.estado;
+  }
+};
+
+// Struct para el nivel 4
+struct EstadoTuberiaI {
+  int f;
+  int c;
+  vector<vector<int>> altura_modificada;
+
+  bool operator<(const EstadoTuberiaI &other) const {
+    if (f != other.f) return f < other.f;
+    if (c != other.c) return c < other.c;
+    return altura_modificada < other.altura_modificada;
+  }
+
+  bool operator==(const EstadoTuberiaI &other) const {
+    return f == other.f && c == other.c && altura_modificada == other.altura_modificada;
+  }
+};
+
+struct NodoTuberiaI{
+  EstadoTuberiaI  estado;
+  ListaCasillasPlan plan;                      
+  int g;
+  int h;
+  int f;
+};
+
+struct CompareNodoTuberiaI {
+  bool operator()(const NodoTuberiaI &a, const NodoTuberiaI &b) const {
+    return a.f > b.f;  // menor f tiene mayor prioridad
+  }
+};
 
 class ComportamientoIngeniero : public Comportamiento {
 public:
@@ -68,6 +101,9 @@ public:
                          std::vector<std::vector<unsigned char>> mapaC): 
                          Comportamiento(mapaR, mapaC) {
     hayPlan = false;
+    plan.clear();
+    hayPlanTuberias = false;
+    plan_tuberias.clear();
     tiene_zapatillas = false;
                           // Inicializar Variables de Estado
   }
@@ -308,7 +344,16 @@ private:
   * @return devuelve estado en el que quedaria el agente tras realizar accion
   */
   EstadoI applyI(Action accion, const EstadoI & st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
-  
+
+  /**
+  * @brief Calcula la lista de pasos para canalizar una tuberia entre dos estados usando el algoritmo A*
+  * @param inicio Estado inicial de la busqueda
+  * @param final Estado final de la busqueda
+  * @param terreno matriz con los accientes geograficos
+  * @param altura matriz con la altura de las casillas
+  * @return List<Paso> con la secuencia de pasos para canalizar la tuberia. Devuelve una lista vacia si no es posible canalizar
+  */
+  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, const EstadoI &final, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
 
   // =========================================================================
   // VARIABLES DE ESTADO 
@@ -331,6 +376,11 @@ private:
 
   bool hayPlan;                               // Indica si hay una plan que ejecutar
   list<Action> plan;                          // Almacena el plan a realizar.
+
+  // Nivel 4
+
+  bool hayPlanTuberias;                       // Indica si hay un plan de tuberias que ejecutar
+  ListaCasillasPlan  plan_tuberias;           // Almacena el plan de canalizacion de tuberias a realizar
 
 };
 
