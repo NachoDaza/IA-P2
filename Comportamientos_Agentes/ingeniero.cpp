@@ -707,7 +707,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       // Restriccion altura
       int h_actual = current.estado.altura_modificada[current.estado.f][current.estado.c];
       int h_siguiente = current.estado.altura_modificada[nf][nc];
-      if (h_actual > h_siguiente + 1) continue;
+      if (h_actual != h_siguiente && (h_actual-1) != h_siguiente) continue;
 
       NodoTuberiaI child = current;
       child.estado.f = nf;
@@ -720,7 +720,24 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       Paso p;
       p.fil = nf;
       p.col = nc;
+
+      int dif_altura = h_actual - h_siguiente;
+      if (dif_altura == 1) {
+        p.op = -1; // bajar terreno
+        child.estado.altura_modificada[nf][nc]++;
+      }
+      else if (dif_altura == -1) {
+        p.op = 1; // subir terreno
+        child.estado.altura_modificada[nf][nc]--;
+      }
+      else
       p.op = 0; // movimiento base
+
+      // Si no se hace INSTALL no se cuenta el subir o bajar terreno como accion costosa
+      if(p.op != 0){
+        child.g = child.g - 1;
+        child.f = child.f - 1;
+      }
 
       child.plan.push_back(p);
 
@@ -752,23 +769,6 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
     inicio.site.c = sensores.BelPosC;
     inicio.site.brujula = sensores.rumbo;
     inicio.zapatillas = tiene_zapatillas;
-
-    // Buscar la planta tratamiento residuos
-    bool encontrado = false;
-
-    for (int f = 0; f < mapaResultado.size() && !encontrado; f++) {
-      for (int c = 0; c < mapaResultado[0].size() && !encontrado; c++) {
-        if (mapaResultado[f][c] == 'U') {
-          fin.site.f = f;
-          fin.site.c = c;
-          fin.site.brujula = norte;
-          fin.zapatillas = false;
-          encontrado = true;
-        }
-      }
-    }
-
-    if (!encontrado) return IDLE;
 
     // Planificacion minimzando tuberias e install
     // list<Paso> y un paso tiene fil, col y op (+1 subir, 0 nada, -1 bajar)
