@@ -574,7 +574,37 @@ list<Action> ComportamientoTecnico::B_Estrella(const EstadoT &inicio, const Esta
  * @return Acción a realizar.
  */
 Action ComportamientoTecnico::ComportamientoTecnicoNivel_2(Sensores sensores) {
-  return IDLE;
+  
+  EstadoT inicio;
+  inicio.site.f = sensores.posF;
+  inicio.site.c = sensores.posC;
+  inicio.site.brujula = sensores.rumbo;
+  inicio.zapatillas = tiene_zapatillas;
+
+  bool delante_ocupado = (sensores.agentes[2] != '_' || sensores.agentes[6] != '_');
+  bool izquierda_ocupada = (sensores.agentes[1] != '_' || sensores.agentes[4] != '_');
+  bool derecha_ocupada = (sensores.agentes[3] != '_' || sensores.agentes[8] != '_');
+
+  // 1. Si alguien delante bloquea el paso, intentar esquivar
+  if (delante_ocupado) {
+    return TURN_SR;
+  }
+
+  // 2. Evitar colision lateral: si hay un agente a la izquierda o derecha, girar en sentido contrario para evitar colision
+  if (izquierda_ocupada) {
+    return TURN_SR;
+  }
+  if (derecha_ocupada) {
+    return TURN_SL;
+  }
+
+  // 3. MOVIMIENTO NORMAL
+  if (CasillaAccesibleTecnico(inicio, mapaResultado, mapaCotas)) {
+    return WALK;
+  }
+
+  // 4. Si no se puede avanzar, intentar girar para buscar una nueva direccion
+  return TURN_SR;
 }
 
 /**
@@ -602,7 +632,13 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_3(Sensores sensores) {
   // Si hay plan se saca la siguiente accion (front) y se elimina (pop)
   if(hayPlan && plan.size() > 0){
     accion = plan.front();
-    plan.pop_front();
+
+    // Si hay conflicto con otro agente nose hace el pop
+    if((accion == WALK) && (sensores.agentes[2] != '_' || sensores.agentes[6] != '_')){
+      accion = IDLE;
+    }else{
+      plan.pop_front();
+    }
   }
 
   // Si la lista de acciones queda vacia es que no hay plan

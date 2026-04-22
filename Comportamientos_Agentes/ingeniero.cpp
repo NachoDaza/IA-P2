@@ -455,7 +455,10 @@ EstadoI ComportamientoIngeniero::applyI(Action accion, const EstadoI & st, const
       if(end.site.f < 0 || end.site.f >= terreno.size() || end.site.c < 0 || end.site.c >= terreno[0].size()) 
         return st;
 
-      if(CasillaAccesibleIngeniero(st, terreno, altura) && CasillaAccesibleIngeniero(middle, terreno, altura)){
+      // Comprueba casilla intermedia y final son transitables + dif altura entre inicial y final
+      if(terreno[middle.site.f][middle.site.c] != 'P' && terreno[middle.site.f][middle.site.c] != 'M'  && terreno[middle.site.f][middle.site.c] != 'B' &&
+         terreno[end.site.f][end.site.c] != 'P' && terreno[end.site.f][end.site.c] != 'M'  && terreno[end.site.f][end.site.c] != 'B'){
+
         int h0 = altura[st.site.f][st.site.c];
         int h2 = altura[end.site.f][end.site.c];
         if((st.zapatillas && abs(h2 - h0) < 3) || (!st.zapatillas && (abs(h2 - h0) < 2)))
@@ -580,7 +583,13 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_2(Sensores sensores
   // Si hay plan se saca la siguiente accion (front) y se elimina (pop)
   if(hayPlan && plan.size() > 0){
     accion = plan.front();
-    plan.pop_front();
+
+    // Si hay conflicto con otro agente nose hace el pop
+    if((accion == WALK || accion == JUMP) && (sensores.agentes[2] != '_' || sensores.agentes[6] != '_')){
+      accion = IDLE;
+    }else{
+      plan.pop_front();
+    }
   }
 
   // Si la lista de acciones queda vacia es que no hay plan
@@ -601,7 +610,36 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_2(Sensores sensores
  */
 Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores)
 {
-  return IDLE;
+  EstadoI inicio;
+  inicio.site.f = sensores.posF;
+  inicio.site.c = sensores.posC;
+  inicio.site.brujula = sensores.rumbo;
+  inicio.zapatillas = tiene_zapatillas;
+
+  bool delante_ocupado = (sensores.agentes[2] != '_' || sensores.agentes[6] != '_');
+  bool izquierda_ocupada = (sensores.agentes[1] != '_' || sensores.agentes[4] != '_');
+  bool derecha_ocupada = (sensores.agentes[3] != '_' || sensores.agentes[8] != '_');
+
+  // 1. Si alguien delante bloquea el paso, intentar esquivar
+  if (delante_ocupado) {
+    return TURN_SR;
+  }
+
+  // 2. Evitar colision lateral: si hay un agente a la izquierda o derecha, girar en sentido contrario para evitar colision
+  if (izquierda_ocupada) {
+    return TURN_SR;
+  }
+  if (derecha_ocupada) {
+    return TURN_SL;
+  }
+
+  // 3. Movimiento normal
+  if (CasillaAccesibleIngeniero(inicio, mapaResultado, mapaCotas)) {
+    return WALK;
+  }
+
+  // 4. Si no se puede avanzar, intentar girar para buscar una nueva direccion
+  return TURN_SR;
 }
 
 /**
