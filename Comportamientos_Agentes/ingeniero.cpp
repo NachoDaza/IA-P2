@@ -429,6 +429,7 @@ bool ComportamientoIngeniero::CasillaAccesibleIngeniero(const EstadoI &st, const
   // Comprueba limites
   if(next.site.f < 0 || next.site.f >= terreno.size() || next.site.c < 0 || next.site.c >= terreno[0].size())
     return false;
+
   // Comprueba que no es precipicio ni muro ni bosque (casillas no transitables para ingeniero)
   check1 = terreno[next.site.f][next.site.c] != 'P' && terreno[next.site.f][next.site.c] != 'M'  && terreno[next.site.f][next.site.c] != 'B';
 
@@ -549,7 +550,6 @@ list<Action> ComportamientoIngeniero::B_Anchura(const EstadoI &inicio, const Est
       frontier.push(child_TurnSL);
     }
   }
-
   return path;
 }
 
@@ -568,7 +568,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_2(Sensores sensores
   Action accion = IDLE;
 
   if(!hayPlan){
-    // Invocar al metodo de busqueda aqui
+
     EstadoI inicio, fin;
     inicio.site.f = sensores.posF;
     inicio.site.c = sensores.posC;
@@ -585,7 +585,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_2(Sensores sensores
   if(hayPlan && plan.size() > 0){
     accion = plan.front();
 
-    // Si hay conflicto con otro agente nose hace el pop
+    // Si hay conflicto con otro agente no se hace el pop
     if((accion == WALK || accion == JUMP) && (sensores.agentes[2] != '_' || sensores.agentes[6] != '_')){
       accion = IDLE;
     }else{
@@ -677,11 +677,11 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   const int dc[4] = {0, 0, -1, 1};
 
   // Buscar las U
-    vector<pair<int,int>> objetivos;
-    for (int i = 0; i < terreno.size(); i++)
-      for (int j = 0; j < terreno[0].size(); j++)
-        if (terreno[i][j] == 'U')
-          objetivos.push_back({i,j});
+  vector<pair<int,int>> objetivos;
+  for (int i = 0; i < terreno.size(); i++)
+    for (int j = 0; j < terreno[0].size(); j++)
+      if (terreno[i][j] == 'U')
+        objetivos.push_back({i,j});
 
   while (!frontier.empty()) {
 
@@ -689,9 +689,24 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
     NodoTuberiaI current = frontier.top();
     frontier.pop();
 
-    if (terreno[current.estado.f][current.estado.c] == 'U')
-      return current.plan;
+    // 2. Comprobar objetivo
+    if (terreno[current.estado.f][current.estado.c] == 'U') {
+      int hA = current.estado.altura_modificada[current.estado.f][current.estado.c];
+
+      // comprueba vecinos válidos
+      for (int i = 0; i < 4; i++) {
+        int nf = current.estado.f + df[i];
+        int nc = current.estado.c + dc[i];
+
+        if (nf >= 0 && nc >= 0 && nf < terreno.size() && nc < terreno[0].size()) {
+          int hB = current.estado.altura_modificada[nf][nc];
+          if (abs(hB - hA) <= 1)
+            return current.plan;
+        }
+      }
+    }
     
+    // 3. Si ya esta se skipea
     if (explored.count(current.estado))
       continue;
 
@@ -711,15 +726,15 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       if (terreno[nf][nc] == 'P' || terreno[nf][nc] == 'M')
         continue;
 
-      // Restriccion altura
+      // Restriccion altura, si es insalvable se sale
       int hA = current.estado.altura_modificada[current.estado.f][current.estado.c];
       int hB = current.estado.altura_modificada[nf][nc];
       int diff = hB - hA;
 
-      if (abs(diff) > 3) continue; // demasiado lejos
+      if (abs(diff) > 3) continue; 
 
       // ----------------------------------------------------
-      // CASO 1: válido → INSTALL
+      // CASO 1: install (0)
       // ----------------------------------------------------
       if (abs(diff) <= 1) {
 
@@ -733,61 +748,30 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           p.col = nc;
           p.op = 0;
 
+          // Es el unico que se cuenta para la heuristica, el install
           child.g = current.g + 1;
           child.plan.push_back(p);
 
-          // heurística
+          // Se evalua a la U mas cercana
           int h_min = INT_MAX;
-          for (auto &u : objetivos)
-              h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
+          for (auto &u : objetivos) h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
 
           child.h = h_min;
           child.f = child.g + child.h;
 
+          // Se inserta el hijo para explorar
           frontier.push(child);
       }
 
       // ----------------------------------------------------
-      // CASO 2: demasiado alto (B - A > 1)
+      // CASO 2: B muy alto
       // ----------------------------------------------------
       else if (diff > 1) {
 
-        // intentar modificar B (solo si no ha sido usado)
-        if (!current.estado.usada[nf][nc]) {
-
-          NodoTuberiaI child = current;
-          child.estado.f = nf;
-          child.estado.c = nc;
-
-          child.estado.altura_modificada = current.estado.altura_modificada;
-          child.estado.usada = current.estado.usada;
-          child.estado.altura_modificada[nf][nc]--;
-
-          int hA2 = child.estado.altura_modificada[current.estado.f][current.estado.c];
-          int hB2 = child.estado.altura_modificada[nf][nc];
-
-          if(abs(hB2-hA2) <= 1){
-
-            child.estado.usada[nf][nc] = true;
-
-            Paso p;
-            p.fil = nf;
-            p.col = nc;
-            p.op = -1;
-
-            child.g = current.g;
-            child.plan.push_back(p);
-
-            frontier.push(child);
-          }
-        }
-
-        // intentar modificar A (si no está usada)
+        // intentar subir A (si no está usada)
         if (!current.estado.usada[current.estado.f][current.estado.c]) {
 
           NodoTuberiaI child = current;
-          child.estado.f = nf;
-          child.estado.c = nc;
 
           child.estado.altura_modificada = current.estado.altura_modificada;
           child.estado.usada = current.estado.usada;
@@ -808,22 +792,61 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           child.g = current.g;
           child.plan.push_back(p);
 
+          // Se evalua a la U mas cercana
+          int h_min = INT_MAX;
+          for (auto &u : objetivos) h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
+
+          child.h = h_min;
+          child.f = child.g + child.h;
+
           frontier.push(child);
+          }
+        }
+        // intentar bajar B (solo si no ha sido usado)
+        if (!current.estado.usada[nf][nc]) {
+
+          NodoTuberiaI child = current;
+
+          child.estado.altura_modificada = current.estado.altura_modificada;
+          child.estado.usada = current.estado.usada;
+          child.estado.altura_modificada[nf][nc]--;
+
+          int hA2 = child.estado.altura_modificada[current.estado.f][current.estado.c];
+          int hB2 = child.estado.altura_modificada[nf][nc];
+
+          if(abs(hB2-hA2) <= 1){
+
+            child.estado.usada[nf][nc] = true;
+
+            Paso p;
+            p.fil = nf;
+            p.col = nc;
+            p.op = -1;
+
+            child.g = current.g;
+            child.plan.push_back(p);
+
+            // Se evalua a la U mas cercana
+            int h_min = INT_MAX;
+            for (auto &u : objetivos) h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
+
+            child.h = h_min;
+            child.f = child.g + child.h;
+
+            frontier.push(child);
           }
         }
       }
 
       // ----------------------------------------------------
-      // CASO 3: demasiado bajo (B - A < -1)
+      // CASO 3: B demasiado bajo
       // ----------------------------------------------------
       else if (diff < -1) {
 
+        // intentar subir b si no ha sido modificado
         if (!current.estado.usada[nf][nc]) {
 
           NodoTuberiaI child = current;
-
-          child.estado.f = nf;
-          child.estado.c = nc;
 
           child.estado.altura_modificada = current.estado.altura_modificada;
           child.estado.usada = current.estado.usada;
@@ -845,17 +868,20 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
               child.g = current.g;
               child.plan.push_back(p);
 
+              // Se evalua a la U mas cercana
+              int h_min = INT_MAX;
+              for (auto &u : objetivos) h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
+
+              child.h = h_min;
+              child.f = child.g + child.h;
+
               frontier.push(child);
           }
         }
-
-      // bajar A
+        // intentar bajar a
         if (!current.estado.usada[current.estado.f][current.estado.c]) {
 
           NodoTuberiaI child = current;
-
-          child.estado.f = nf;
-          child.estado.c = nc;
 
           child.estado.altura_modificada = current.estado.altura_modificada;
           child.estado.usada = current.estado.usada;
@@ -876,6 +902,13 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
             child.g = current.g;
             child.plan.push_back(p);
+
+            // Se evalua a la U mas cercana
+            int h_min = INT_MAX;
+            for (auto &u : objetivos) h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
+
+            child.h = h_min;
+            child.f = child.g + child.h;
 
             frontier.push(child);
           }
