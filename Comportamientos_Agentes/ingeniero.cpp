@@ -721,9 +721,6 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
       if (diff > 3 || diff < -1) continue; 
 
-      NodoTuberiaI child = current;
-      bool generado = false;
-
       // ----------------------------------------------------
       // CASO 1: install (0)
       // ----------------------------------------------------
@@ -739,9 +736,9 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           p.col = nc;
           p.op = 0;
 
-          child.g = current.g + 10;
+          child.g = current.g + 1;
           child.plan.push_back(p);
-          child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
+          child.h = 0;
           child.f = child.g + child.h;
 
           frontier.push(child);
@@ -752,54 +749,54 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       // ----------------------------------------------------
       else if (diff == 1) {
 
-          // 1) intentar subir B
-          if (!current.usada[nf][nc]) {
+        // 1) intentar subir B
+        if (!current.usada[nf][nc] && mapaResultado[nf][nc] != 'A') {
 
-              NodoTuberiaI child = current;
+          NodoTuberiaI child = current;
 
-              child.altura_modificada = current.altura_modificada;
-              child.usada = current.usada;
+          child.altura_modificada = current.altura_modificada;
+          child.usada = current.usada;
 
-              child.altura_modificada[nf][nc]--;
+          child.altura_modificada[nf][nc]--;
 
-              int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
-              int hB2 = child.altura_modificada[nf][nc];
+          int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
+          int hB2 = child.altura_modificada[nf][nc];
 
-              if (abs(hB2 - hA2) <= 1) {
+          if (abs(hB2 - hA2) <= 1) {
 
-                  child.usada[nf][nc] = true;
+            child.usada[nf][nc] = true;
 
-                  Paso p;
-                  p.fil = nf;
-                  p.col = nc;
-                  p.op = 1;
+            Paso p;
+            p.fil = nf;
+            p.col = nc;
+            p.op = 1;
 
-                  child.g = current.g + 1;
-                  child.plan.push_back(p);
-                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
-                  child.f = child.g + child.h;
+            child.g = current.g;
+            child.plan.push_back(p);
+            child.h = 0;
+            child.f = child.g + child.h;
 
-                  frontier.push(child);
-              }
+            frontier.push(child);
           }
+        }
 
-          // 2) install (SIEMPRE como acción independiente)
-          NodoTuberiaI child2 = current;
+        // 2) install (SIEMPRE como acción independiente)
+        NodoTuberiaI child2 = current;
 
-          child2.estado.f = nf;
-          child2.estado.c = nc;
+        child2.estado.f = nf;
+        child2.estado.c = nc;
 
-          Paso p2;
-          p2.fil = nf;
-          p2.col = nc;
-          p2.op = 0;
+        Paso p2;
+        p2.fil = nf;
+        p2.col = nc;
+        p2.op = 0;
 
-          child2.g = current.g + 10;
-          child2.plan.push_back(p2);
-          child2.h = abs(nf - goalF) + abs(nc - goalC) * 10;
-          child2.f = child2.g + child2.h;
+        child2.g = current.g + 1;
+        child2.plan.push_back(p2);
+        child2.h = 0;
+        child2.f = child2.g + child2.h;
 
-          frontier.push(child2);
+        frontier.push(child2);
       }
 
       // ----------------------------------------------------
@@ -807,140 +804,169 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       // ----------------------------------------------------
       else if (diff == -1) {
 
-          // 1) subir A
-          if (!current.usada[current.estado.f][current.estado.c]) {
+        // 1) subir A
+        if (!current.usada[current.estado.f][current.estado.c] && mapaResultado[current.estado.f][current.estado.c] != 'A') {
 
-              NodoTuberiaI child = current;
+          NodoTuberiaI child = current;
 
-              child.altura_modificada = current.altura_modificada;
-              child.usada = current.usada;
+          child.altura_modificada = current.altura_modificada;
+          child.usada = current.usada;
 
-              child.altura_modificada[current.estado.f][current.estado.c]++;
+          child.altura_modificada[current.estado.f][current.estado.c]++;
 
-              int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
-              int hB2 = child.altura_modificada[nf][nc];
+          int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
+          int hB2 = child.altura_modificada[nf][nc];
 
-              if (abs(hB2 - hA2) <= 1) {
+          if (abs(hB2 - hA2) <= 1) {
 
-                  child.usada[current.estado.f][current.estado.c] = true;
+            child.usada[current.estado.f][current.estado.c] = true;
 
-                  Paso p;
-                  p.fil = nf;
-                  p.col = nc;
-                  p.op = 1;
+            Paso p;
+            p.fil = nf;
+            p.col = nc;
+            p.op = 1;
 
-                  child.g = current.g + 1;
-                  child.plan.push_back(p);
-                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
-                  child.f = child.g + child.h;
+            child.g = current.g;
+            child.plan.push_back(p);
+            child.h = 0;
+            child.f = child.g + child.h;
 
-                  frontier.push(child);
-              }
+            frontier.push(child);
           }
+        }
 
-          // 2) bajar B
-          if (!current.usada[nf][nc]) {
+        // 2) bajar B
+        if (!current.usada[nf][nc] && mapaResultado[nf][nc] != 'A') {
 
-              NodoTuberiaI child = current;
+          NodoTuberiaI child = current;
 
-              child.altura_modificada = current.altura_modificada;
-              child.usada = current.usada;
+          child.altura_modificada = current.altura_modificada;
+          child.usada = current.usada;
 
-              child.altura_modificada[nf][nc]--;
+          child.altura_modificada[nf][nc]--;
 
-              int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
-              int hB2 = child.altura_modificada[nf][nc];
+          int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
+          int hB2 = child.altura_modificada[nf][nc];
 
-              if (abs(hB2 - hA2) <= 1) {
+          if (abs(hB2 - hA2) <= 1) {
 
-                  child.usada[nf][nc] = true;
+            child.usada[nf][nc] = true;
 
-                  Paso p;
-                  p.fil = nf;
-                  p.col = nc;
-                  p.op = -1;
+            Paso p;
+            p.fil = nf;
+            p.col = nc;
+            p.op = -1;
 
-                  child.g = current.g + 1;
-                  child.plan.push_back(p);
-                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
-                  child.f = child.g + child.h;
+            child.g = current.g;
+            child.plan.push_back(p);
+            child.h = 0;
+            child.f = child.g + child.h;
 
-                  frontier.push(child);
-              }
+            frontier.push(child);
           }
+        }
       }
 
       // ----------------------------------------------------
       // CASO 4: diff > 1
       // ----------------------------------------------------
       else if (diff > 1) {
+        
+        // 1) bajar A
+        if (!current.usada[current.estado.f][current.estado.c] && mapaResultado[current.estado.f][current.estado.c] != 'A') {
 
-          // 1) bajar A
-          if (!current.usada[current.estado.f][current.estado.c]) {
+          NodoTuberiaI child = current;
 
-              NodoTuberiaI child = current;
+          child.altura_modificada = current.altura_modificada;
+          child.usada = current.usada;
 
-              child.altura_modificada = current.altura_modificada;
-              child.usada = current.usada;
+          child.altura_modificada[current.estado.f][current.estado.c]++;
 
-              child.altura_modificada[current.estado.f][current.estado.c]++;
+          int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
+          int hB2 = child.altura_modificada[nf][nc];
 
-              int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
-              int hB2 = child.altura_modificada[nf][nc];
+          if (abs(hB2 - hA2) <= 1) {
 
-              if (abs(hB2 - hA2) <= 1) {
+            child.usada[current.estado.f][current.estado.c] = true;
 
-                  child.usada[current.estado.f][current.estado.c] = true;
+            Paso p;
+            p.fil = nf;
+            p.col = nc;
+            p.op = -1;
 
-                  Paso p;
-                  p.fil = nf;
-                  p.col = nc;
-                  p.op = 1;
+            child.g = current.g;
+            child.plan.push_back(p);
+            child.h = 0;
+            child.f = child.g + child.h;
 
-                  child.g = current.g + 1;
-                  child.plan.push_back(p);
-                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
-                  child.f = child.g + child.h;
-
-                  frontier.push(child);
-              }
+            frontier.push(child);
           }
+        }
 
-          // 2) bajar B
-          if (!current.usada[nf][nc]) {
+        // 2) subir B
+        if (!current.usada[nf][nc] && mapaResultado[nf][nc] != 'A') {
 
-              NodoTuberiaI child = current;
+          NodoTuberiaI child = current;
 
-              child.altura_modificada = current.altura_modificada;
-              child.usada = current.usada;
+          child.altura_modificada = current.altura_modificada;
+          child.usada = current.usada;
 
-              child.altura_modificada[nf][nc]--;
+          child.altura_modificada[nf][nc]--;
 
-              int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
-              int hB2 = child.altura_modificada[nf][nc];
+          int hA2 = child.altura_modificada[current.estado.f][current.estado.c];
+          int hB2 = child.altura_modificada[nf][nc];
 
-              if (abs(hB2 - hA2) <= 1) {
+          if (abs(hB2 - hA2) <= 1) {
 
-                  child.usada[nf][nc] = true;
+            child.usada[nf][nc] = true;
 
-                  Paso p;
-                  p.fil = nf;
-                  p.col = nc;
-                  p.op = -1;
+            Paso p;
+            p.fil = nf;
+            p.col = nc;
+            p.op = 1;
 
-                  child.g = current.g + 1;
-                  child.plan.push_back(p);
-                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
-                  child.f = child.g + child.h;
+            child.g = current.g;
+            child.plan.push_back(p);
+            child.h = 0;
+            child.f = child.g + child.h;
 
-                  frontier.push(child);
-              }
+            frontier.push(child);
           }
+        }
       }
     }
   }
   return ListaCasillasPlan();
 }  
+
+int ComportamientoIngeniero::CosteEcologico(const Paso &p){
+  char c = mapaResultado[p.fil][p.col];
+  switch(p.op){
+    case 0: switch(c){
+      case 'A': return 50;
+      case 'H': return 45;
+      case 'S': return 25;
+      case 'C': return 15;
+      case 'U': return 15;
+      default : return 30;
+    }
+    case 1: switch(c){
+      case 'H': return 55;
+      case 'S': return 30;
+      case 'C': return 10;
+      case 'U': return 10;
+      default : return 40;
+    }
+    case -1: switch(c){
+      case 'H': return 65;
+      case 'S': return 40;
+      case 'C': return 25;
+      case 'U': return 25;
+      default : return 50;
+    }
+    default: return 0;
+  }
+}
 
 // =========================================================================
 // NIVEL 4
@@ -966,6 +992,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
 
     ListaCasillasPlan mejor_plan;
     int mejor_coste = INT_MAX;
+    int mejor_impacto = INT_MAX;
 
     // Buscar todas las U
     for (int i = 0; i < mapaResultado.size(); i++){
@@ -979,25 +1006,25 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
           if (!plan_actual.empty()){
 
             int coste = 0;
-            int impacto = sensores.ecologico;
+            int impacto = 0;
 
             // Calcular coste del plan
             for (auto &p : plan_actual){
               if (p.op == 0){
-                coste += 10;             // INSTALL
-                impacto += 10;
+                coste += 1;             // INSTALL
+                impacto += CosteEcologico(p);
               }else{
-                coste += 1;              // RAISE / DIG
-                impacto += 1;
+                impacto += CosteEcologico(p);
               } 
             }
             // Si se supera el maximo se descarta
             if(impacto > sensores.max_ecologico) continue;
 
             // Quedarse con el mejor
-            if (coste < mejor_coste){
+            if (coste < mejor_coste || (coste == mejor_coste && impacto < mejor_impacto)){
               mejor_coste = coste;
               mejor_plan = plan_actual;
+              mejor_impacto = impacto;
             }
           }
         }

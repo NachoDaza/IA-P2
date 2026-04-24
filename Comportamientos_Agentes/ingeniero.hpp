@@ -236,7 +236,7 @@ protected:
  */
   void PintaPlan(const list<Paso> &plan);
 
-  /**
+/**
  * @brief Convierte un plan de acciones en una lista de casillas para
  *        su visualización en el mapa gráfico.
  * @param st    Estado de partida.
@@ -251,6 +251,15 @@ protected:
  * @param plan  Lista de pasos del plan de tubería.
  */
   void VisualizaRedTuberias(const list<Paso> &plan);
+
+/**
+ * @brief Devuelve el coste de impacto ecologico al realizar el paso p
+ * @param p    Paso a realizar
+ * @return     Coste de impacto ecologico
+ */
+  int CosteEcologico(const Paso &p);
+
+
 
 private:
 
