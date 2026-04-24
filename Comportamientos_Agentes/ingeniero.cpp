@@ -648,7 +648,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores
 // FUNCIONEES AUXILIARES NIVEL 4
 // =========================================================================
 
-ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
+ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, int goalF, int goalC, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
   
   priority_queue<NodoTuberiaI, vector<NodoTuberiaI>, CompareNodoTuberiaI> frontier;
   set<EstadoTuberiaI> explored;
@@ -677,22 +677,6 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   const int df[4] = {-1, 1, 0, 0};
   const int dc[4] = {0, 0, -1, 1};
 
-  // Buscar las U
-  vector<pair<int,int>> objetivos;
-  for (int i = 0; i < terreno.size(); i++)
-    for (int j = 0; j < terreno[0].size(); j++)
-      if (terreno[i][j] == 'U')
-        objetivos.push_back({i,j});
-
-  int sf = inicio.site.f;
-  int sc = inicio.site.c;
-
-  sort(objetivos.begin(), objetivos.end(),
-      [sf, sc](const auto &a, const auto &b) {
-          return abs(a.first - sf) + abs(a.second - sc) <
-                abs(b.first - sf) + abs(b.second - sc);
-      });
-
   while (!frontier.empty()) {
 
     // 1. Sacar mejor nodo de abiertos
@@ -700,7 +684,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
     frontier.pop();
 
     // 2. Comprobar objetivo
-    if (terreno[current.estado.f][current.estado.c] == 'U') {
+    if (current.estado.f == goalF && current.estado.c == goalC) {
       return current.plan;
     }
     
@@ -757,12 +741,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
           child.g = current.g + 10;
           child.plan.push_back(p);
-
-          int h_min = INT_MAX;
-          for (auto &u : objetivos)
-              h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-          child.h = h_min;
+          child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
           child.f = child.g + child.h;
 
           frontier.push(child);
@@ -797,12 +776,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
                   child.g = current.g + 1;
                   child.plan.push_back(p);
-
-                  int h_min = INT_MAX;
-                  for (auto &u : objetivos)
-                      h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-                  child.h = h_min;
+                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
                   child.f = child.g + child.h;
 
                   frontier.push(child);
@@ -822,12 +796,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
           child2.g = current.g + 10;
           child2.plan.push_back(p2);
-
-          int h_min = INT_MAX;
-          for (auto &u : objetivos)
-              h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-          child2.h = h_min;
+          child2.h = abs(nf - goalF) + abs(nc - goalC) * 10;
           child2.f = child2.g + child2.h;
 
           frontier.push(child2);
@@ -862,12 +831,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
                   child.g = current.g + 1;
                   child.plan.push_back(p);
-
-                  int h_min = INT_MAX;
-                  for (auto &u : objetivos)
-                      h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-                  child.h = h_min;
+                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
                   child.f = child.g + child.h;
 
                   frontier.push(child);
@@ -898,12 +862,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
                   child.g = current.g + 1;
                   child.plan.push_back(p);
-
-                  int h_min = INT_MAX;
-                  for (auto &u : objetivos)
-                      h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-                  child.h = h_min;
+                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
                   child.f = child.g + child.h;
 
                   frontier.push(child);
@@ -940,12 +899,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
                   child.g = current.g + 1;
                   child.plan.push_back(p);
-
-                  int h_min = INT_MAX;
-                  for (auto &u : objetivos)
-                      h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-                  child.h = h_min;
+                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
                   child.f = child.g + child.h;
 
                   frontier.push(child);
@@ -976,12 +930,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
                   child.g = current.g + 1;
                   child.plan.push_back(p);
-
-                  int h_min = INT_MAX;
-                  for (auto &u : objetivos)
-                      h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-                  child.h = h_min;
+                  child.h = abs(nf - goalF) + abs(nc - goalC) * 10;
                   child.f = child.g + child.h;
 
                   frontier.push(child);
@@ -1008,18 +957,55 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
 
   if (!hayPlanTuberias) {
 
-    EstadoI inicio, fin;
+    EstadoI inicio;
 
     inicio.site.f = sensores.BelPosF;
     inicio.site.c = sensores.BelPosC;
     inicio.site.brujula = sensores.rumbo;
     inicio.zapatillas = tiene_zapatillas;
 
-    // Planificacion minimzando tuberias e install
-    // list<Paso> y un paso tiene fil, col y op (+1 subir, 0 nada, -1 bajar)
-    plan_tuberias = B_Estrella_Tuberias(inicio, mapaResultado, mapaCotas);
+    ListaCasillasPlan mejor_plan;
+    int mejor_coste = INT_MAX;
 
-    // Visualizacion del plan y tuberias, NO PUEDO PASAR INICIO como st...
+    // Buscar todas las U
+    for (int i = 0; i < mapaResultado.size(); i++){
+      for (int j = 0; j < mapaResultado[0].size(); j++){
+
+        if (mapaResultado[i][j] == 'U'){
+
+          // Ejecutar A* hacia ESTA U concreta
+          ListaCasillasPlan plan_actual = B_Estrella_Tuberias(inicio, i, j, mapaResultado, mapaCotas);
+
+          if (!plan_actual.empty()){
+
+            int coste = 0;
+            int impacto = sensores.ecologico;
+
+            // Calcular coste del plan
+            for (auto &p : plan_actual){
+              if (p.op == 0){
+                coste += 10;             // INSTALL
+                impacto += 10;
+              }else{
+                coste += 1;              // RAISE / DIG
+                impacto += 1;
+              } 
+            }
+            // Si se supera el maximo se descarta
+            if(impacto > sensores.max_ecologico) continue;
+
+            // Quedarse con el mejor
+            if (coste < mejor_coste){
+              mejor_coste = coste;
+              mejor_plan = plan_actual;
+            }
+          }
+        }
+      }
+    }
+
+    plan_tuberias = mejor_plan;
+
     VisualizaRedTuberias(plan_tuberias);
 
     hayPlanTuberias = !plan_tuberias.empty();
