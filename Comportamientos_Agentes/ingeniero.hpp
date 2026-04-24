@@ -41,27 +41,22 @@ struct NodoI{
 struct EstadoTuberiaI {
   int f;
   int c;
-  vector<vector<int>> altura_modificada;
-  vector<vector<bool>> usada;
 
   bool operator==(const EstadoTuberiaI &other) const {
-    return f == other.f && c == other.c && altura_modificada == other.altura_modificada && usada == other.usada;
+    return f == other.f && c == other.c;
   }
 
   bool operator<(const EstadoTuberiaI &other) const {
     if (f != other.f) return f < other.f;
-    if (c != other.c) return c < other.c;
-
-    if (altura_modificada != other.altura_modificada)
-        return altura_modificada < other.altura_modificada;
-      
-    return usada < other.usada;
+    return c < other.c;
   }
 };
 
 struct NodoTuberiaI{
   EstadoTuberiaI  estado;
-  ListaCasillasPlan plan;                      
+  ListaCasillasPlan plan;  
+  vector<vector<int>> altura_modificada;      // En estado se generaban muchas matrices
+  vector<vector<bool>> usada;                    
   int g;
   int h;
   int f;
