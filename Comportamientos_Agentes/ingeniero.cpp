@@ -710,9 +710,15 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
     if (explored.count(current.estado))
       continue;
 
+    // 4. Comprobar que no es casilla bosque, muro, precipicio (no transitables para tuberias)
+    if (terreno[current.estado.f][current.estado.c] == 'B' || terreno[current.estado.f][current.estado.c] == 'M' 
+      || terreno[current.estado.f][current.estado.c] == 'P')
+      continue;
+
+    // 5. Marcar como explorado
     explored.insert(current.estado);
 
-    // 4. Expandir nodos hijos (4 movimientos posibles)
+    // 6. Expandir nodos hijos (4 movimientos posibles)
     for (int i = 0; i < 4; i++) {
 
       int nf = current.estado.f + df[i];
@@ -722,21 +728,22 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       if (nf < 0 || nc < 0 || nf >= (int)terreno.size() || nc >= (int)terreno[0].size())
         continue;
 
-      // Evitar precipicios y muros (no transitables para tuberias)
-      if (terreno[nf][nc] == 'P' || terreno[nf][nc] == 'M')
+      // Evitar bosque, precipicios y muros (no transitables para tuberias)
+      if (terreno[current.estado.f][current.estado.c] == 'B' || terreno[current.estado.f][current.estado.c] == 'M' 
+      || terreno[current.estado.f][current.estado.c] == 'P')
         continue;
 
       // Restriccion altura, si es insalvable se sale
       int hA = current.estado.altura_modificada[current.estado.f][current.estado.c];
       int hB = current.estado.altura_modificada[nf][nc];
-      int diff = hB - hA;
+      int diff = hA - hB;
 
-      if (abs(diff) > 3) continue; 
+      if (diff > 3 || diff < -1) continue; 
 
       // ----------------------------------------------------
       // CASO 1: install (0)
       // ----------------------------------------------------
-      if (abs(diff) <= 1) {
+      if (diff <= 1) {
 
           NodoTuberiaI child = current;
           child.estado.f = nf;
@@ -817,83 +824,6 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           if(abs(hB2-hA2) <= 1){
 
             child.estado.usada[nf][nc] = true;
-
-            Paso p;
-            p.fil = nf;
-            p.col = nc;
-            p.op = -1;
-
-            child.g = current.g;
-            child.plan.push_back(p);
-
-            // Se evalua a la U mas cercana
-            int h_min = INT_MAX;
-            for (auto &u : objetivos) h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-            child.h = h_min;
-            child.f = child.g + child.h;
-
-            frontier.push(child);
-          }
-        }
-      }
-
-      // ----------------------------------------------------
-      // CASO 3: B demasiado bajo
-      // ----------------------------------------------------
-      else if (diff < -1) {
-
-        // intentar subir b si no ha sido modificado
-        if (!current.estado.usada[nf][nc]) {
-
-          NodoTuberiaI child = current;
-
-          child.estado.altura_modificada = current.estado.altura_modificada;
-          child.estado.usada = current.estado.usada;
-
-          child.estado.altura_modificada[nf][nc]++;
-
-          int hA2 = child.estado.altura_modificada[current.estado.f][current.estado.c];
-          int hB2 = child.estado.altura_modificada[nf][nc];
-
-          if (abs(hB2 - hA2) <= 1) {
-
-              child.estado.usada[nf][nc] = true;
-
-              Paso p;
-              p.fil = nf;
-              p.col = nc;
-              p.op = 1;
-
-              child.g = current.g;
-              child.plan.push_back(p);
-
-              // Se evalua a la U mas cercana
-              int h_min = INT_MAX;
-              for (auto &u : objetivos) h_min = min(h_min, abs(nf - u.first) + abs(nc - u.second));
-
-              child.h = h_min;
-              child.f = child.g + child.h;
-
-              frontier.push(child);
-          }
-        }
-        // intentar bajar a
-        if (!current.estado.usada[current.estado.f][current.estado.c]) {
-
-          NodoTuberiaI child = current;
-
-          child.estado.altura_modificada = current.estado.altura_modificada;
-          child.estado.usada = current.estado.usada;
-
-          child.estado.altura_modificada[current.estado.f][current.estado.c]--;
-
-          int hA2 = child.estado.altura_modificada[current.estado.f][current.estado.c];
-          int hB2 = child.estado.altura_modificada[nf][nc];
-
-          if (abs(hB2 - hA2) <= 1) {
-
-            child.estado.usada[current.estado.f][current.estado.c] = true;
 
             Paso p;
             p.fil = nf;
