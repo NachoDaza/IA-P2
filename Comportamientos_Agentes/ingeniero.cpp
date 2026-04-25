@@ -665,7 +665,8 @@ string getKey(const NodoTuberiaI &n) {
 
     key += to_string(n.usada[n.estado.f][n.estado.c]);
 
-    return key;}
+    return key;
+  }
 
 ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, 
   const vector<vector<unsigned char>> &altura, int max_ecologico){
@@ -697,6 +698,9 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   const int df[4] = {-1, 1, 0, 0};
   const int dc[4] = {0, 0, -1, 1};
 
+  ListaCasillasPlan best_plan;
+  int best_cost = INT_MAX;
+
   while (!frontier.empty()) {
 
     // 1. Sacar mejor nodo de abiertos
@@ -718,9 +722,16 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
         }
     }
 
+    if (current.g >= best_cost)
+      continue;
+
     // 3. Comprobar objetivo
     if (terreno[current.estado.f][current.estado.c] == 'U') {
-      return current.plan;
+      if (current.g < best_cost) {
+        best_cost = current.g;
+        best_plan = current.plan;
+      }
+      continue;
     }
 
     // 4. Si supera ecologico sale
@@ -917,7 +928,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       }
     }
   }
-  return ListaCasillasPlan();
+  return best_plan;
 }  
 
 int ComportamientoIngeniero::CosteEcologico(const Paso &p){
