@@ -54,6 +54,7 @@ struct EstadoTuberiaI {
 
 struct NodoTuberiaI{
   EstadoTuberiaI  estado;
+  EstadoTuberiaI prev_estado; // Estado anterior para reconstruir el camino
   ListaCasillasPlan plan;  
   vector<vector<int>> altura_modificada;      // En estado se generaban muchas matrices
   vector<vector<bool>> usada;                    
