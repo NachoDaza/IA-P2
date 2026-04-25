@@ -59,13 +59,15 @@ struct NodoTuberiaI{
   vector<vector<int>> altura_modificada;      // En estado se generaban muchas matrices
   vector<vector<bool>> usada;                    
   int g;
-  int h;
-  int f;
+  int impacto_ecologico;
 };
 
 struct CompareNodoTuberiaI {
   bool operator()(const NodoTuberiaI &a, const NodoTuberiaI &b) const {
-    return a.f > b.f;  // menor f tiene mayor prioridad
+    if (a.g != b.g)
+        return a.g > b.g; // prioridad por installs
+
+    return a.impacto_ecologico > b.impacto_ecologico; // desempate
   }
 };
 
@@ -358,13 +360,12 @@ private:
   /**
   * @brief Calcula la lista de pasos para canalizar una tuberia entre dos estados usando el algoritmo A*
   * @param inicio Estado inicial de la busqueda
-  * @param goalF Fila del objetivo
-  * @param goalC Columna del objetivo
   * @param terreno matriz con los accientes geograficos
   * @param altura matriz con la altura de las casillas
+  * @param max_ecologico Coste ecologico maximo permitido para el plan de tuberias
   * @return List<Paso> con la secuencia de pasos para canalizar la tuberia. Devuelve una lista vacia si no es posible canalizar
   */
-  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, int goalF, int goalC, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura);
+  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura, int max_ecologico);
 
   // =========================================================================
   // VARIABLES DE ESTADO 

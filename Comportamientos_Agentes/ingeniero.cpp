@@ -6,6 +6,8 @@
 #include <limits>
 #include <climits>
 #include <algorithm>
+#include <unordered_map>
+#include <string>
 
 using namespace std;
 
@@ -648,11 +650,28 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores
 // FUNCIONEES AUXILIARES NIVEL 4
 // =========================================================================
 
-ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, int goalF, int goalC, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
+// Para generar la clave del estado en el mapa de nodos explorados en A* (tiene en cuenta posición, altura modificada y usada)
+string getKey(const NodoTuberiaI &n) {
+  string key;
+    key.reserve(32);
+
+    key += to_string(n.estado.f);
+    key += ",";
+    key += to_string(n.estado.c);
+    key += "|";
+
+    key += to_string(n.altura_modificada[n.estado.f][n.estado.c]);
+    key += "|";
+
+    key += to_string(n.usada[n.estado.f][n.estado.c]);
+
+    return key;}
+
+ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, 
+  const vector<vector<unsigned char>> &altura, int max_ecologico){
   
   priority_queue<NodoTuberiaI, vector<NodoTuberiaI>, CompareNodoTuberiaI> frontier;
-  // Para guardar mejores costes con los que llegue a cada casilla
-  vector<vector<int>> best_g(terreno.size(), vector<int>(terreno[0].size(), INT_MAX));
+  unordered_map<string, int> best_g;
 
   NodoTuberiaI root;
   root.estado.f = inicio.site.f;
@@ -665,8 +684,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   root.usada = vector<vector<bool>>(altura.size(), vector<bool>(altura[0].size(), false));
 
   root.g = 0;
-  root.h = 0;
-  root.f = 0;
+  root.impacto_ecologico = 0;
 
   Paso p0;
   p0.fil = inicio.site.f;
@@ -685,27 +703,31 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
     NodoTuberiaI current = frontier.top();
     frontier.pop();
 
-    // 2. Comprobar objetivo
-    if (current.estado.f == goalF && current.estado.c == goalC) {
+    // 2. Generar clave del estado actual para el mapa de nodos explorados y actualizar
+    string key = getKey(current);
+
+    if (!best_g.count(key)) {
+        best_g[key] = current.g;
+    }
+    else {
+        if (current.g < best_g[key]) {
+            best_g[key] = current.g;
+        }
+        else {
+            continue;
+        }
+    }
+
+    // 3. Comprobar objetivo
+    if (terreno[current.estado.f][current.estado.c] == 'U') {
       return current.plan;
     }
-    
-    // 3. Si ya esta se salta a no ser que se haya encontrado un camino mejor (g menor)
-    int &best = best_g[current.estado.f][current.estado.c];
 
-    // si ya llegué peor que otra vez, descarto
-    if (current.g > best)
+    // 4. Si supera ecologico sale
+    if(current.impacto_ecologico > max_ecologico)
         continue;
 
-    // 4. Se actuliza g 
-    best = current.g;
-
-    // 5. Comprobar que no es casilla bosque, muro, precipicio (no transitables para tuberias)
-    if (terreno[current.estado.f][current.estado.c] == 'B' || terreno[current.estado.f][current.estado.c] == 'M' 
-      || terreno[current.estado.f][current.estado.c] == 'P')
-      continue;
-
-    // 6. Expandir nodos hijos (4 movimientos posibles)
+    // 5. Expandir nodos hijos (4 movimientos posibles)
     for (int i = 0; i < 4; i++) {
 
       int nf = current.estado.f + df[i];
@@ -719,7 +741,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       if (terreno[nf][nc] == 'B' || terreno[nf][nc] == 'M' || terreno[nf][nc] == 'P')
         continue;
 
-      // Restriccion altura, si es insalvable se sale
+      // Restriccion altura
       int hA = current.altura_modificada[current.estado.f][current.estado.c];
       int hB = current.altura_modificada[nf][nc];
       
@@ -745,23 +767,18 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
         p.op = 0;
 
         child.g = current.g + 1;
+        child.impacto_ecologico = current.impacto_ecologico + CosteEcologico(p);
         child.plan.push_back(p);
-
-        child.h = 0;
-        child.f = child.g;
 
         int nf2 = child.estado.f;
         int nc2 = child.estado.c;
 
-        if (child.g < best_g[nf2][nc2]) {
-            best_g[nf2][nc2] = child.g;
-            frontier.push(child);
-        }
+        frontier.push(child);
       }
       // =========================================================
       // CASO 2: Si no se puede install, intentar hacer posible el movimiento con DIG y RAISE
       // =========================================================
-      else {
+      else{
         // -----------------------------------------------------
         // intentar modificar A
         // -----------------------------------------------------
@@ -798,16 +815,19 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
             final_child.estado.f = nf;
             final_child.estado.c = nc;
+            final_child.impacto_ecologico = current.impacto_ecologico;
 
             if(subida || bajada){
               Paso p1;
               p1.fil = current.estado.f;
               p1.col = current.estado.c;
+              final_child.impacto_ecologico += CosteEcologico(p1);
           
               if(subida) p1.op = 1; // RAISE
               else if(bajada) p1.op = -1; // DIG
 
               final_child.plan.push_back(p1);
+              
             }
             
             Paso p2;
@@ -818,16 +838,12 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
             final_child.plan.push_back(p2);
 
             final_child.g = current.g + 1;
-            final_child.h = 0;
-            final_child.f = final_child.g;
-
+            final_child.impacto_ecologico += CosteEcologico(p2);  
+            
             int nf2 = final_child.estado.f;
             int nc2 = final_child.estado.c;
 
-            if (final_child.g < best_g[nf2][nc2]) {
-                best_g[nf2][nc2] = final_child.g;
-                frontier.push(final_child);
-            }
+            frontier.push(final_child);
           }
         }
 
@@ -868,6 +884,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
             final_child.estado.f = nf;
             final_child.estado.c = nc;
+            final_child.impacto_ecologico = current.impacto_ecologico;
 
             if(subida || bajada){
               Paso p1;
@@ -878,6 +895,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
               else if(bajada) p1.op = -1; // DIG
 
               final_child.plan.push_back(p1);
+              final_child.impacto_ecologico += CosteEcologico(p1);
             }
 
             Paso p2;
@@ -888,16 +906,12 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
             final_child.plan.push_back(p2);
 
             final_child.g = current.g + 1;
-            final_child.h = 0;
-            final_child.f = final_child.g;
+            final_child.impacto_ecologico += CosteEcologico(p2);
 
             int nf2 = final_child.estado.f;
             int nc2 = final_child.estado.c;
 
-            if (final_child.g < best_g[nf2][nc2]) {
-                best_g[nf2][nc2] = final_child.g;
-                frontier.push(final_child);
-            }
+            frontier.push(final_child);
           }
         }
       }
@@ -957,51 +971,8 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
     inicio.site.brujula = sensores.rumbo;
     inicio.zapatillas = tiene_zapatillas;
 
-    ListaCasillasPlan mejor_plan;
-    int mejor_coste = INT_MAX;
-    int mejor_impacto = INT_MAX;
-
-    // Buscar todas las U
-    for (int i = 0; i < mapaResultado.size(); i++){
-      for (int j = 0; j < mapaResultado[0].size(); j++){
-
-        if (mapaResultado[i][j] == 'U'){
-
-          // Ejecutar A* hacia ESTA U concreta
-          ListaCasillasPlan plan_actual = B_Estrella_Tuberias(inicio, i, j, mapaResultado, mapaCotas);
-
-          if (!plan_actual.empty()){
-
-            int coste = 0;
-            int impacto = 0;
-
-            // Calcular coste del plan
-            for (auto &p : plan_actual){
-              if (p.op == 0){
-                coste += 1;             // INSTALL
-                impacto += CosteEcologico(p);
-              }else{
-                impacto += CosteEcologico(p);
-              } 
-            }
-            // Si se supera el maximo se descarta
-            if(impacto > sensores.max_ecologico) continue;
-
-            // Quedarse con el mejor
-            if (coste < mejor_coste || (coste == mejor_coste && impacto < mejor_impacto)){
-              mejor_coste = coste;
-              mejor_plan = plan_actual;
-              mejor_impacto = impacto;
-            }
-          }
-        }
-      }
-    }
-
-    plan_tuberias = mejor_plan;
-
+    plan_tuberias = B_Estrella_Tuberias(inicio, mapaResultado, mapaCotas, sensores.max_ecologico);
     VisualizaRedTuberias(plan_tuberias);
-
     hayPlanTuberias = !plan_tuberias.empty();
   }
 
