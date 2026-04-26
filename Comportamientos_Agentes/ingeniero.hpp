@@ -38,35 +38,20 @@ struct NodoI{
 };
 
 // Struct para el nivel 4
-// Struct que almacena fila y columna con el cambio de altura que se ha hecho
-struct CambioAltura {
-  int f;
-  int c;
-  int delta; // +1 subir, -1 bajar
-
-  bool operator==(const CambioAltura &other) const {
-    return f == other.f && c == other.c && delta == other.delta;
-  }
-
-  bool operator<(const CambioAltura &other) const {
-    if (f != other.f) return f < other.f;
-    if (c != other.c) return c < other.c;
-    return delta < other.delta;
-  }
-};
 
 struct EstadoTuberiaI {
   int f;
   int c;
-  std::vector<CambioAltura> cambios;
+  int altura;
 
   bool operator==(const EstadoTuberiaI &other) const {
-    return f == other.f && c == other.c;
+    return f == other.f && c == other.c && altura == other.altura;
   }
 
   bool operator<(const EstadoTuberiaI &other) const {
     if (f != other.f) return f < other.f;
-    return c < other.c;
+    if (c != other.c) return c < other.c;
+    return altura < other.altura;
   }
 };
 
@@ -82,8 +67,8 @@ struct NodoTuberiaI{
 
 struct CompareNodoTuberiaI {
   bool operator()(const NodoTuberiaI &a, const NodoTuberiaI &b) const {
-    if (a.g != b.g)
-        return a.g > b.g; // prioridad por installs
+    if (a.g + a.h != b.g + b.h)
+        return (a.g + a.h) > (b.g + b.h); // prioridad por installs
 
     return a.impacto_ecologico > b.impacto_ecologico; // desempate
   }
