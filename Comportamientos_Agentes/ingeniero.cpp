@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <unordered_map>
 #include <string>
+#include <iterator>
+#include <vector>
 
 using namespace std;
 
@@ -650,30 +652,70 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores
 // FUNCIONEES AUXILIARES NIVEL 4
 // =========================================================================
 
-int getAltura(const EstadoTuberiaI &e, int f, int c, const vector<vector<unsigned char>> &altura) {
-    
-    auto it = e.cambios.find({f,c});
-    
-    if (it != e.cambios.end())
-        return it->second;
+int ObtenerAltura(const EstadoTuberiaI &st, const vector<vector<unsigned char>> &altura, int f, int c) {
 
-    return (int)altura[f][c];
+  int h = altura[f][c]; // base
+
+  for (const auto &ch : st.cambios) {
+    if (ch.f == f && ch.c == c)
+      h += ch.delta;
+  }
+
+  return h;
+}
+
+bool CasillaYaModificada(const EstadoTuberiaI &st, int f, int c) {
+  for (const auto &ch : st.cambios) {
+    if (ch.f == f && ch.c == c)
+      return true;
+  }
+  return false;
+}
+
+// Funcion que localiza la posicion de las plantas de tratamiento de residuos en el terreno
+vector<pair<int,int>> LocalizarPlantas(const vector<vector<unsigned char>> &terreno) {
+    vector<pair<int,int>> plantas;
+    for (int i = 0; i < terreno.size(); i++) {
+        for (int j = 0; j < terreno[0].size(); j++) {
+            if (terreno[i][j] == 'U') {
+                plantas.push_back({i,j});
+            }
+        }
+    }
+    return plantas;
+}
+
+// Funcion que calcula la heuristica de un estado de tuberia, que es la distancia Manhattan a la planta de tratamiento mas cercana
+int getHeuristica(const EstadoTuberiaI &st, const vector<pair<int,int>> &plantas) {
+    // Heuristica de distancia Manhattan + coste ecologico acumulado
+    int h = INT_MAX;
+    for (const auto &planta : plantas) {
+        int dist = abs(st.f - planta.first) + abs(st.c - planta.second);
+        if(dist < h) h = dist;
+    }
+    return h;
 }
 
 ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, 
   const vector<vector<unsigned char>> &altura, int max_ecologico){
   
   priority_queue<NodoTuberiaI, vector<NodoTuberiaI>, CompareNodoTuberiaI> frontier;
-  map<EstadoTuberiaI, int> best_g;
+  map<EstadoTuberiaI, pair<int,int>> best_g;
 
   NodoTuberiaI root;
   root.estado.f = inicio.site.f;
   root.estado.c = inicio.site.c;
+  root.estado.cambios.clear();
   root.plan.clear();
   root.g = 0;
   root.impacto_ecologico = 0;
-  root.estado.cambios.clear();
-  root.estado.usadas.clear();
+
+  ListaCasillasPlan best_plan;
+  int best_cost = INT_MAX;
+  vector<pair<int,int>> plantas = LocalizarPlantas(terreno);  
+
+  root.h = getHeuristica(root.estado, plantas);
+  root.f = root.g + root.h;
 
   Paso p0;
   p0.fil = inicio.site.f;
@@ -686,8 +728,6 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   const int df[4] = {-1, 1, 0, 0};
   const int dc[4] = {0, 0, -1, 1};
 
-  ListaCasillasPlan best_plan;
-  int best_cost = INT_MAX;
 
   while (!frontier.empty()) {
 
@@ -697,18 +737,20 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
     // 2. Si no esta o si hay uno con mayor g se sustituye/inserta
     auto it = best_g.find(current.estado);
-    if (it == best_g.end() || current.g < it->second) {
-        best_g[current.estado] = current.g;
-    } else continue;
+
+    if (it != best_g.end()) {
+        if (it != best_g.end() && current.g > it->second.first) continue;
+    }
+    best_g[current.estado] = {current.g, current.impacto_ecologico};
 
     // 3. Poda por mejor solucion encontrada
-    if (current.g >= best_cost)
+    if (current.f >= best_cost)
       continue;
 
     // 4. Comprobar objetivo
     if (terreno[current.estado.f][current.estado.c] == 'U') {
-      if (current.g < best_cost) {
-        best_cost = current.g;
+      if (current.f < best_cost) {
+        best_cost = current.f;
         best_plan = current.plan;
       }
       continue;
@@ -730,155 +772,157 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       if (terreno[nf][nc] == 'B' || terreno[nf][nc] == 'M' || terreno[nf][nc] == 'P')
         continue;
 
-      int hA = getAltura(current.estado, current.estado.f, current.estado.c, altura);
-      int hB = getAltura(current.estado, nf, nc, altura);
+      int hA = ObtenerAltura(current.estado, altura, current.estado.f, current.estado.c);
+      int hB = ObtenerAltura(current.estado, altura, nf, nc);
 
-      // =========================================================
-      // CASO 1: INSTALL DIRECTO
-      // =========================================================
+        // =========================================================
+        // GENERACIÓN INTELIGENTE DE ACCIONES (REDUCIDA)
+        // =========================================================
 
-      if(hA - hB == 0 || hA - hB == 1) {
+        vector<pair<int,int>> acciones;
 
-        NodoTuberiaI child = current;
+        // siempre puedes intentar solo instalar
+        acciones.push_back({0,0});
 
-        child.estado.f = nf;
-        child.estado.c = nc;
-
-        Paso p;
-        p.fil = nf;
-        p.col = nc;
-        p.op = 0;
-
-        child.g = current.g + 1;
-        child.impacto_ecologico = current.impacto_ecologico + CosteEcologico(p);
-        child.plan.push_back(p);
-
-        frontier.push(child);
-      }
-      // =========================================================
-      // CASO 2: DIG O RAISE + INSTALL
-      // =========================================================
-      else{
-        // -----------------------------------------------------
-        // intentar modificar A
-        // -----------------------------------------------------
-        if (mapaResultado[current.estado.f][current.estado.c] != 'A' && !current.estado.usadas.count({current.estado.f, current.estado.c})) {
-
-          NodoTuberiaI child = current;
-          int fA = current.estado.f;
-          int cA = current.estado.c;
-          int newA = hA;
-          bool subida = false;
-          bool bajada = false;
-
-          if (hA - hB > 1) {
-              newA --;
-              bajada = true;
-          }
-          else if (hA - hB < 0) {
-              newA ++;
-              subida = true;
-          }
-
-          int newB = hB;
-          if (newA - newB == 0 || newA - newB == 1) {
-
-            if (newA != altura[fA][cA]) child.estado.cambios[{fA,cA}] = newA;
-            else child.estado.cambios.erase({fA,cA});
-
-            child.estado.usadas.insert({fA,cA});
-
-            NodoTuberiaI final_child = child;
-            final_child.estado.f = nf;
-            final_child.estado.c = nc;
-            final_child.impacto_ecologico = current.impacto_ecologico;
-
-            if(subida || bajada){
-              Paso p1;
-              p1.fil = current.estado.f;
-              p1.col = current.estado.c;
-              final_child.impacto_ecologico += CosteEcologico(p1);
-          
-              if(subida) p1.op = 1; // RAISE
-              else if(bajada) p1.op = -1; // DIG
-
-              final_child.plan.push_back(p1);     
-            }
-            
-            Paso p2;
-            p2.fil = nf;
-            p2.col = nc;
-            p2.op = 0;
-            
-            final_child.plan.push_back(p2);
-            final_child.g = current.g + 1;
-            final_child.impacto_ecologico += CosteEcologico(p2);  
-
-            frontier.push(final_child);
-          }
+        // si A está demasiado alto respecto a B → A debe bajar o B subir
+        if (hA - hB > 1) {
+          acciones.push_back({-1,0}); // DIG A
+          acciones.push_back({0,1});  // RAISE B
         }
 
-        // -----------------------------------------------------
-        // intentar modificar B
-        // -----------------------------------------------------
-        if (mapaResultado[nf][nc] != 'A' && !current.estado.usadas.count({nf,nc})) {
+        // si A está demasiado bajo respecto a B → A debe subir o B bajar
+        else if (hA - hB < 0) {
+          acciones.push_back({1,0});  // RAISE A
+          acciones.push_back({0,-1}); // DIG B
+        }
+
+        // =========================================================
+        // generar hijos
+        // =========================================================
+
+        for (auto [accionA, accionB] : acciones) {
 
           NodoTuberiaI child = current;
-          bool subida = false;
-          bool bajada = false;
-          int newB = hB;
-
-          if (hA - hB > 1) {
-              newB ++;
-              subida = true;
-          }
-
-          if (hA - hB < 0) {
-              newB --;
-              bajada = true;
-          }
 
           int newA = hA;
+          int newB = hB;
 
-          if (newA - newB == 0 || newA - newB == 1) {
+          bool valido = true;
 
-            if (newB != altura[nf][nc]) child.estado.cambios[{nf,nc}] = newB;
-            else child.estado.cambios.erase({nf,nc});
+          // -------------------------
+          // aplicar A
+          // -------------------------
+          if (accionA != 0) {
 
-            child.estado.usadas.insert({nf,nc});
-
-            NodoTuberiaI final_child = child;
-
-            final_child.estado.f = nf;
-            final_child.estado.c = nc;
-            final_child.impacto_ecologico = current.impacto_ecologico;
-
-            if(subida || bajada){
-              Paso p1;
-              p1.fil = nf;
-              p1.col = nc;
-
-              if(subida) p1.op = 1; // RAISE
-              else if(bajada) p1.op = -1; // DIG
-
-              final_child.plan.push_back(p1);
-              final_child.impacto_ecologico += CosteEcologico(p1);
+            if (terreno[current.estado.f][current.estado.c] == 'A' || CasillaYaModificada(current.estado, current.estado.f, current.estado.c)) {
+              valido = false;
             }
-
-            Paso p2;
-            p2.fil = nf;
-            p2.col = nc;
-            p2.op = 0;
-
-            final_child.plan.push_back(p2);
-
-            final_child.g = current.g + 1;
-            final_child.impacto_ecologico += CosteEcologico(p2);
-
-            frontier.push(final_child);
+            newA += accionA;
           }
+
+          // -------------------------
+          // aplicar B
+          // -------------------------
+          if (accionB != 0) {
+
+            if (terreno[nf][nc] == 'A' || CasillaYaModificada(current.estado, nf, nc)) {
+              valido = false;
+            }
+            newB += accionB;
+          }
+
+          if (!valido) continue;
+
+          // -------------------------
+          // restricción hidráulica
+          // -------------------------
+          if (!(newA - newB == 0 || newA - newB == 1))
+            continue;
+
+          // -------------------------
+          // aplicar cambios en estado
+          // -------------------------
+          child.estado.f = nf;
+          child.estado.c = nc;          
+          child.impacto_ecologico = current.impacto_ecologico;
+
+          // -------------------------
+          // movimiento (INSTALL siempre)
+          // -------------------------
+          // acciones previas
+          if (accionA != 0) {
+            Paso p;
+            p.fil = current.estado.f;
+            p.col = current.estado.c;
+            p.op = accionA;
+            child.plan.push_back(p);
+
+            CambioAltura ch;
+            ch.f = current.estado.f;
+            ch.c = current.estado.c;
+            ch.delta = accionA;
+
+            child.estado.cambios.push_back(ch);
+
+            child.impacto_ecologico += CosteEcologico(p);
+          }
+
+          if (accionB != 0) {
+            Paso p;
+            p.fil = nf;
+            p.col = nc;
+            p.op = accionB;
+            child.plan.push_back(p);
+
+            CambioAltura ch;
+            ch.f = nf;
+            ch.c = nc;
+            ch.delta = accionB;
+
+            child.estado.cambios.push_back(ch);
+
+            child.impacto_ecologico += CosteEcologico(p);
+          }
+
+          // INSTALL
+          Paso p;
+          p.fil = nf;
+          p.col = nc;
+          p.op = 0;
+
+          child.plan.push_back(p);
+          child.impacto_ecologico += CosteEcologico(p);
+
+          // -------------------------
+          // A*
+          // -------------------------
+          child.g = current.g + 1;
+          child.h = getHeuristica(child.estado, plantas);
+          child.f = child.g + child.h;
+
+          // ================================
+          // CONTROL CORRECTO DE VISITADOS
+          // ================================
+
+          EstadoTuberiaI key = child.estado;
+
+          auto it2 = best_g.find(key);
+
+          if (it2 != best_g.end()) {
+              int prev_g = it2->second.first;
+              int prev_ec = it2->second.second;
+
+              // si ya existe mejor o igual estado → descartar
+              if (child.g > prev_g) continue;
+
+              if (child.g == prev_g && child.impacto_ecologico >= prev_ec) continue;
+          }
+
+          // actualizar SOLO si es mejor
+          best_g[key] = {child.g, child.impacto_ecologico};
+
+          frontier.push(child);
         }
-      }
     }
   }
   return best_plan;

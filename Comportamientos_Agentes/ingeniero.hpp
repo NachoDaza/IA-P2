@@ -7,7 +7,7 @@
 #include <set>  
 #include <thread>
 #include <time.h>
-
+#include <vector>
 #include "comportamientos/comportamiento.hpp"
 
 // Struct para representar un estado en nivel 2 del ingeniero
@@ -38,25 +38,35 @@ struct NodoI{
 };
 
 // Struct para el nivel 4
+// Struct que almacena fila y columna con el cambio de altura que se ha hecho
+struct CambioAltura {
+  int f;
+  int c;
+  int delta; // +1 subir, -1 bajar
+
+  bool operator==(const CambioAltura &other) const {
+    return f == other.f && c == other.c && delta == other.delta;
+  }
+
+  bool operator<(const CambioAltura &other) const {
+    if (f != other.f) return f < other.f;
+    if (c != other.c) return c < other.c;
+    return delta < other.delta;
+  }
+};
+
 struct EstadoTuberiaI {
   int f;
   int c;
-
-  map<pair<int,int>,int> cambios;
-  set<pair<int,int>> usadas;
+  std::vector<CambioAltura> cambios;
 
   bool operator==(const EstadoTuberiaI &other) const {
-    return f == other.f && c == other.c && cambios == other.cambios && usadas == other.usadas;
+    return f == other.f && c == other.c;
   }
 
   bool operator<(const EstadoTuberiaI &other) const {
     if (f != other.f) return f < other.f;
-    if (c != other.c) return c < other.c;
-
-    if (cambios != other.cambios)
-        return cambios < other.cambios;  // map ya define orden 
-
-    return usadas < other.usadas;        // set tambien define orden
+    return c < other.c;
   }
 };
 
@@ -65,6 +75,8 @@ struct NodoTuberiaI{
   ListaCasillasPlan plan;  
                   
   int g;
+  int h;
+  int f;
   int impacto_ecologico;
 };
 
