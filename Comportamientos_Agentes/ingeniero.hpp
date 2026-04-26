@@ -42,22 +42,28 @@ struct EstadoTuberiaI {
   int f;
   int c;
 
+  map<pair<int,int>,int> cambios;
+  set<pair<int,int>> usadas;
+
   bool operator==(const EstadoTuberiaI &other) const {
-    return f == other.f && c == other.c;
+    return f == other.f && c == other.c && cambios == other.cambios && usadas == other.usadas;
   }
 
   bool operator<(const EstadoTuberiaI &other) const {
     if (f != other.f) return f < other.f;
-    return c < other.c;
+    if (c != other.c) return c < other.c;
+
+    if (cambios != other.cambios)
+        return cambios < other.cambios;  // map ya define orden 
+
+    return usadas < other.usadas;        // set tambien define orden
   }
 };
 
 struct NodoTuberiaI{
   EstadoTuberiaI  estado;
-  EstadoTuberiaI prev_estado; // Estado anterior para reconstruir el camino
   ListaCasillasPlan plan;  
-  vector<vector<int>> altura_modificada;      // En estado se generaban muchas matrices
-  vector<vector<bool>> usada;                    
+                  
   int g;
   int impacto_ecologico;
 };
