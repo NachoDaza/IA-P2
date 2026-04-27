@@ -652,7 +652,11 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_3(Sensores sensores
 // FUNCIONEES AUXILIARES NIVEL 4
 // =========================================================================
 
-// Funcion que localiza la posicion de las plantas de tratamiento de residuos en el terreno
+/**
+ * @brief Localiza la ubicacion de las plantas U del terreno y las guarda en un vector.
+ * @param terreno Matriz con las casillas del mapa completo.
+ * @return vector<pair<int,int>> plantas
+ */
 vector<pair<int,int>> LocalizarPlantas(const vector<vector<unsigned char>> &terreno) {
     vector<pair<int,int>> plantas;
     for (int i = 0; i < terreno.size(); i++) {
@@ -665,9 +669,13 @@ vector<pair<int,int>> LocalizarPlantas(const vector<vector<unsigned char>> &terr
     return plantas;
 }
 
-// Funcion que calcula la heuristica de un estado de tuberia, que es la distancia Manhattan a la planta de tratamiento mas cercana
+/**
+ * @brief Calcula la heuristica Manhattan abs(f - f_obj) + abs(c - c_obj) de un estado a la planta mas cercana de plantas.
+ * @param st EstadoTuberiaI del tramo a calcular heuristica.
+ * @param plantas Vector de par de int con la fila y columna de cada planta encontrada.
+ * @return Devuelve un int con la heuristica a la planta mas cercana.
+ */
 int getHeuristica(const EstadoTuberiaI &st, const vector<pair<int,int>> &plantas) {
-    // Heuristica de distancia Manhattan + coste ecologico acumulado
     int h = INT_MAX;
     for (const auto &planta : plantas) {
         int dist = abs(st.f - planta.first) + abs(st.c - planta.second);
@@ -676,8 +684,27 @@ int getHeuristica(const EstadoTuberiaI &st, const vector<pair<int,int>> &plantas
     return h;
 }
 
+/**
+ * @brief Funcion que elimina la planta mas cercana si se excede el coste ecologico.
+ * @param st Estado que sera el inicial de la belkanita para buscar la U mas cercana.
+ * @param plantas Vector con las plantas U encontradas.
+ */
+void EliminarPlantaMasCercana(const EstadoI &st, vector<pair<int,int>> &plantas){
+  int menor_dist = INT_MAX;
+  for(const auto &planta : plantas){
+    int dist = abs(st.site.f - planta.first) + abs(st.site.c - planta.second);
+    if(dist < menor_dist) menor_dist = dist;
+  }
+  int n = 0;
+  for(int i = 0; i < plantas.size(); i++){
+    int dist = abs(st.site.f - plantas[i].first) + abs(st.site.c - plantas[i].second);
+    if(dist == menor_dist){ n = i; break; }
+  }
+  plantas.erase(plantas.begin() + n);
+}
+
 ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, 
-  const vector<vector<unsigned char>> &altura, int max_ecologico){
+  const vector<vector<unsigned char>> &altura, int max_ecologico, const vector<pair<int,int>> &plantas){
   
   priority_queue<NodoTuberiaI, vector<NodoTuberiaI>, CompareNodoTuberiaI> frontier;
   map<EstadoTuberiaI, pair<int,int>> best_g;
@@ -688,11 +715,9 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   root.estado.altura = altura[inicio.site.f][inicio.site.c];
   root.plan.clear();
   root.g = 0;
-  root.impacto_ecologico = 0;
 
   ListaCasillasPlan best_plan;
   int best_cost = INT_MAX;
-  vector<pair<int,int>> plantas = LocalizarPlantas(terreno);  
 
   root.h = getHeuristica(root.estado, plantas);
   root.f = root.g + root.h;
@@ -703,6 +728,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   p0.op = 0;
 
   root.plan.push_back(p0);
+  root.impacto_ecologico = CosteEcologico(p0);
   frontier.push(root);
 
   const int df[4] = {-1, 1, 0, 0};
@@ -710,36 +736,42 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
   while (!frontier.empty()) {
 
-    // 1. Sacar mejor nodo de abiertos
+    // SACAR MEJOR NODO
     NodoTuberiaI current = frontier.top();
     frontier.pop();
 
-    // 2. Si no esta o si hay uno con mayor g se sustituye/inserta
+    // PODA POR COSTE ECOLOGICO EXCEDIDO
+    if(current.impacto_ecologico > max_ecologico){
+      continue;
+    }
+
+    // SI NO ESTA O SI TIENE MENOR COSTE SE INSERTA
     auto it = best_g.find(current.estado);
 
-    if (it != best_g.end()) {
-        if (it != best_g.end() && current.g > it->second.first) continue;
-    }
+    if (it != best_g.end() && current.g > it->second.first) 
+      continue;
+
+    // MISMO G PERO MEJOR IMPACTO
+    if (it != best_g.end() && current.g == it->second.first && 
+        current.impacto_ecologico > it->second.second)
+        continue;
+    
     best_g[current.estado] = {current.g, current.impacto_ecologico};
 
-    // 3. Poda por mejor solucion encontrada
-    if (current.f >= best_cost)
+    // SI NO TIENE MEJOR COSTE NO SE INSERTA
+    if (current.f > best_cost)
       continue;
 
-    // 4. Poda por max ecologico permitido
-    if(current.impacto_ecologico > max_ecologico)
-        continue;
-
-    // 5. Comprobar objetivo
+    // COMPROBAR OBJETIVO
     if (terreno[current.estado.f][current.estado.c] == 'U') {
-      if (current.f < best_cost && current.impacto_ecologico <= max_ecologico) {
-        best_cost = current.f;
-        best_plan = current.plan;
-      }
-      continue;
+      if (current.f <= best_cost) {
+          best_cost = current.f;
+          best_plan = current.plan;
     }
+    continue;
+}
 
-    // 6. Expandir nodos hijos (4 movimientos posibles)
+    // EXPANDIR 
     for (int i = 0; i < 4; i++) {
 
       int nf = current.estado.f + df[i];
@@ -846,13 +878,23 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
   if (!hayPlanTuberias) {
 
     EstadoI inicio;
-
     inicio.site.f = sensores.BelPosF;
     inicio.site.c = sensores.BelPosC;
     inicio.site.brujula = sensores.rumbo;
     inicio.zapatillas = tiene_zapatillas;
 
-    plan_tuberias = B_Estrella_Tuberias(inicio, mapaResultado, mapaCotas, sensores.max_ecologico);
+    vector<pair<int,int>> plantas = LocalizarPlantas(mapaResultado);
+
+    while(!plantas.empty()){
+      plan_tuberias = B_Estrella_Tuberias(inicio, mapaResultado, mapaCotas, sensores.max_ecologico, plantas);
+
+      // SI ENCUENTRA PLAN
+      if (!plan_tuberias.empty()) break;       
+
+      // SI NO ELIMINA LA MAS CERCANA
+      EliminarPlantaMasCercana(inicio, plantas); 
+    }
+
     VisualizaRedTuberias(plan_tuberias);
     hayPlanTuberias = !plan_tuberias.empty();
   }

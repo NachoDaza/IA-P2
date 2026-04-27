@@ -266,7 +266,6 @@ protected:
   int CosteEcologico(const Paso &p);
 
 
-
 private:
 
   // =========================================================================
@@ -366,9 +365,10 @@ private:
   * @param terreno matriz con los accientes geograficos
   * @param altura matriz con la altura de las casillas
   * @param max_ecologico Coste ecologico maximo permitido para el plan de tuberias
+  * @param plantas Vector con las plantas U encontradas.
   * @return List<Paso> con la secuencia de pasos para canalizar la tuberia. Devuelve una lista vacia si no es posible canalizar
   */
-  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura, int max_ecologico);
+  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura, int max_ecologico, const vector<pair<int,int>> &plantas);
 
   // =========================================================================
   // VARIABLES DE ESTADO 
