@@ -261,9 +261,10 @@ protected:
 /**
  * @brief Devuelve el coste de impacto ecologico al realizar el paso p
  * @param p    Paso a realizar
+ * @param t    Terreno origen
  * @return     Coste de impacto ecologico
  */
-  int CosteEcologico(const Paso &p);
+  int CosteEcologico(const Paso &p, char t);
 
 
 private:
