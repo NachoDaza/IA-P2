@@ -703,7 +703,7 @@ void EliminarPlantaMasCercana(const EstadoI &st, vector<pair<int,int>> &plantas)
   plantas.erase(plantas.begin() + n);
 }
 
-ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, 
+ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, int op_inicio, const vector<vector<unsigned char>> &terreno, 
   const vector<vector<unsigned char>> &altura, int max_ecologico, const vector<pair<int,int>> &plantas){
   
   priority_queue<NodoTuberiaI, vector<NodoTuberiaI>, CompareNodoTuberiaI> frontier;
@@ -723,10 +723,15 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   root.h = getHeuristica(root.estado, plantas);
   root.f = root.g + root.h;
 
+  char t_root = terreno[inicio.site.f][inicio.site.c];
   Paso p0;
   p0.fil = inicio.site.f;
   p0.col = inicio.site.c;
-  p0.op = 0;
+  p0.op = op_inicio;
+
+  if(op_inicio != 0) root.impacto_ecologico = CosteEcologico(p0, t_root);
+  root.impacto_ecologico = CosteEcologico(p0, t_root);
+  root.estado.altura += op_inicio; 
 
   root.plan.push_back(p0);
   frontier.push(root);
@@ -893,45 +898,54 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
 {
   Action accion = IDLE;
 
-  if (!hayPlanTuberias) {
+  if (!hayPlanTuberias && !intentadoBuscar) {
+
+    intentadoBuscar = true;
 
     EstadoI inicio;
     inicio.site.f = sensores.BelPosF;
     inicio.site.c = sensores.BelPosC;
     inicio.site.brujula = sensores.rumbo;
     inicio.zapatillas = tiene_zapatillas;
+    char terreno_belkanita = mapaResultado[inicio.site.f][inicio.site.c];
+    int alt_belkanita = mapaCotas[inicio.site.f][inicio.site.c];
 
-    vector<pair<int,int>> plantas = LocalizarPlantas(mapaResultado);
+    ListaCasillasPlan mejor_plan;
 
-    while(!plantas.empty()){
-      plan_tuberias = B_Estrella_Tuberias(inicio, mapaResultado, mapaCotas, sensores.max_ecologico, plantas);
+    // EXPLORAR LOS 3 POSIBLES ESTADOS DISTINTOS DE LA CASILLA BELKANITA
+    for(int op_inicio : {1, 0, -1}){
+      cout << "Probando op_inicio: " << op_inicio << endl;
 
-      // SI ENCUENTRA PLAN
-      if (!plan_tuberias.empty()) break;       
+      if (terreno_belkanita == 'A' && op_inicio != 0) continue;
+      if (op_inicio ==  1 && alt_belkanita >= 9)   continue;
+      if (op_inicio == -1 && alt_belkanita <= 1)   continue;
+    
+      cout << "Localizando plantas..." << endl;
+      vector<pair<int,int>> plantas = LocalizarPlantas(mapaResultado);
+      cout << "Plantas: " << plantas.size() << endl;
 
-      // SI NO ELIMINA LA MAS CERCANA
-      EliminarPlantaMasCercana(inicio, plantas); 
+      ListaCasillasPlan actual;
+      cout << "Llamando A*..." << endl;
+      while(!plantas.empty()){
+        actual = B_Estrella_Tuberias(inicio, op_inicio, mapaResultado, mapaCotas, sensores.max_ecologico, plantas);
+
+        // SI ENCUENTRA PLAN
+        if (!actual.empty()) break;       
+
+        // SI NO ELIMINA LA MAS CERCANA
+        EliminarPlantaMasCercana(inicio, plantas); 
+      }
+
+      if(!actual.empty() && (mejor_plan.empty() || actual.size() < mejor_plan.size())){
+        mejor_plan = actual;
+      }
     }
-
+    plan_tuberias = mejor_plan;
     VisualizaRedTuberias(plan_tuberias);
     hayPlanTuberias = !plan_tuberias.empty();
   }
 
-  // Ejecutar plan (consumirlo)
-  if (hayPlanTuberias && !plan_tuberias.empty()) {
-
-    Paso p = plan_tuberias.front();
-    plan_tuberias.pop_front();
-    if(p.op == 1) accion = RAISE;
-    else if(p.op == -1) accion = DIG;
-    else accion = INSTALL;
-  }
-
-  if (plan_tuberias.empty()) {
-    hayPlanTuberias = false;
-  }
-
-  return accion;
+  return IDLE;
 }
 
 // =========================================================================

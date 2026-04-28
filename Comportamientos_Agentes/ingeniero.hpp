@@ -111,6 +111,7 @@ public:
     hayPlanTuberias = false;
     plan_tuberias.clear();
     tiene_zapatillas = false;
+    intentadoBuscar = false;
                           // Inicializar Variables de Estado
   }
 
@@ -363,13 +364,14 @@ private:
   /**
   * @brief Calcula la lista de pasos para canalizar una tuberia entre dos estados usando el algoritmo A*
   * @param inicio Estado inicial de la busqueda
+  * param op_inicio Operacion inicial de la tuberia (si se empieza bajando, dejando o subiendo la tuberia)
   * @param terreno matriz con los accientes geograficos
   * @param altura matriz con la altura de las casillas
   * @param max_ecologico Coste ecologico maximo permitido para el plan de tuberias
   * @param plantas Vector con las plantas U encontradas.
   * @return List<Paso> con la secuencia de pasos para canalizar la tuberia. Devuelve una lista vacia si no es posible canalizar
   */
-  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura, int max_ecologico, const vector<pair<int,int>> &plantas);
+  ListaCasillasPlan B_Estrella_Tuberias(const EstadoI &inicio, int op_inicio, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura, int max_ecologico, const vector<pair<int,int>> &plantas);
 
   // =========================================================================
   // VARIABLES DE ESTADO 
@@ -397,6 +399,7 @@ private:
 
   bool hayPlanTuberias;                       // Indica si hay un plan de tuberias que ejecutar
   ListaCasillasPlan  plan_tuberias;           // Almacena el plan de canalizacion de tuberias a realizar
+  bool intentadoBuscar;
 
 };
 
