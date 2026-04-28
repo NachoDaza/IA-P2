@@ -74,6 +74,18 @@ struct CompareNodoTuberiaI {
   }
 };
 
+// Enum class nivel 5
+enum class Estructura5 {
+  PLANIFICAR,       // Calcular el plan de tuberías
+  MODIFICAR_TERRENO,// RAISE o DIG en la casilla actual del plan
+  INVOCAR_TECNICO,  // Enviar COME al técnico
+  MOVER_A_TRAMO,    // Navegar hasta la posición del tramo actual
+  ORIENTAR,         // Girarse para quedar enfrente del técnico
+  ESPERAR_TECNICO,  // IDLE mientras el técnico llega y se coloca
+  INSTALL,          // Ejecutar INSTALL
+  FIN               // Todo instalado
+};
+
 class ComportamientoIngeniero : public Comportamiento {
 public:
   // =========================================================================
@@ -112,7 +124,13 @@ public:
     plan_tuberias.clear();
     tiene_zapatillas = false;
     intentadoBuscar = false;
+
+    nivel5 = Estructura5::PLANIFICAR;
+    tramo_actual = 0;
+    ticks_espera = 0;
+    hayPlan5 = false;
                           // Inicializar Variables de Estado
+                          
   }
 
   ComportamientoIngeniero(const ComportamientoIngeniero &comport)
@@ -398,8 +416,16 @@ private:
   // Nivel 4
 
   bool hayPlanTuberias;                       // Indica si hay un plan de tuberias que ejecutar
+  bool intentadoBuscar;                       // Ver si ha intentado Buscar mejor plan una vez
   ListaCasillasPlan  plan_tuberias;           // Almacena el plan de canalizacion de tuberias a realizar
-  bool intentadoBuscar;
+
+  // Nivel 5
+  Estructura5 nivel5;
+  int tramo_actual;                         // Índice del tramo en ejecución
+  list<Paso>::iterator it_tramo;            // Iterador al tramo actual del plan
+  list<Action> plan_mov5;                   // Plan de movimiento al tramo
+  bool hayPlan5;                            // Si hay plan de movimiento en curso
+  int ticks_espera;                         // Ticks esperando al técnico
 
 };
 

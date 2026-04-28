@@ -62,6 +62,14 @@
     }
   };
 
+  // Enum class nivel 5
+  enum class Estructura5Tecnico {
+    ESPERAR,          // Sin invocación activa
+    MOVER_A_DESTINO,  // Ir a la casilla adyacente al ingeniero
+    ORIENTAR,         // Girarse hacia el ingeniero
+    INSTALL,          // Ejecutar INSTALL (sincronizado con ingeniero)
+};
+
 class ComportamientoTecnico : public Comportamiento {
 public:
 
@@ -98,6 +106,11 @@ public:
     // Inicializar Variables de Estado
     hayPlan = false;
     tiene_zapatillas = false;
+
+    nivel5Tecnico = Estructura5Tecnico::ESPERAR;
+    hayPlan5T = false;
+    ultimo_gotoF = -1;
+    ultimo_gotoC = -1;
   }
 
   ComportamientoTecnico(const ComportamientoTecnico &comport): Comportamiento(comport) {}
@@ -357,6 +370,14 @@ private:
 
   bool hayPlan;                               // Indica si hay una plan que ejecutar
   list<Action> plan;                          // Almacena el plan a realizar.
+
+  // Nivel 5
+
+  Estructura5Tecnico nivel5Tecnico;
+  list<Action> plan5T;         // Plan de movimiento al destino
+  bool hayPlan5T;              // Si hay plan en curso
+  int ultimo_gotoF;            // Última posición destino recibida
+  int ultimo_gotoC;
 };
 
 #endif
