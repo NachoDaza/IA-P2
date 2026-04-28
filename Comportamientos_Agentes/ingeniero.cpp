@@ -729,8 +729,8 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   p0.col = inicio.site.c;
   p0.op = op_inicio;
 
-  if(op_inicio != 0) root.impacto_ecologico = CosteEcologico(p0, t_root);
-  root.impacto_ecologico = CosteEcologico(p0, t_root);
+  if(op_inicio != 0) root.impacto_ecologico += CosteEcologico(p0, t_root);
+  root.impacto_ecologico += CosteEcologico(p0, t_root);
   root.estado.altura += op_inicio; 
 
   root.plan.push_back(p0);
@@ -914,18 +914,15 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
 
     // EXPLORAR LOS 3 POSIBLES ESTADOS DISTINTOS DE LA CASILLA BELKANITA
     for(int op_inicio : {1, 0, -1}){
-      cout << "Probando op_inicio: " << op_inicio << endl;
 
       if (terreno_belkanita == 'A' && op_inicio != 0) continue;
       if (op_inicio ==  1 && alt_belkanita >= 9)   continue;
       if (op_inicio == -1 && alt_belkanita <= 1)   continue;
     
-      cout << "Localizando plantas..." << endl;
       vector<pair<int,int>> plantas = LocalizarPlantas(mapaResultado);
       cout << "Plantas: " << plantas.size() << endl;
 
       ListaCasillasPlan actual;
-      cout << "Llamando A*..." << endl;
       while(!plantas.empty()){
         actual = B_Estrella_Tuberias(inicio, op_inicio, mapaResultado, mapaCotas, sensores.max_ecologico, plantas);
 
