@@ -789,7 +789,8 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
         ini.site.f = sensores.posF; ini.site.c = sensores.posC;
         ini.site.brujula = sensores.rumbo; ini.zapatillas = tiene_zapatillas;
         fin.site.f = fAdj; fin.site.c = cAdj;
-        fin.site.brujula = norte; fin.zapatillas = tiene_zapatillas;
+        fin.site.brujula = norte; 
+        fin.zapatillas = tiene_zapatillas;
 
         plan5T = B_Estrella(ini, fin, mapaResultado, mapaCotas);
         hayPlan5T = !plan5T.empty();
@@ -827,7 +828,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
       ultimo_gotoC = -1;
       return INSTALL;
     }
-    // ESPERAR TECNICO ---------------------------------------------------------------------------------------------
+    // ESPERAR INGENIERO ---------------------------------------------------------------------------------------------
     return IDLE;
   }
 

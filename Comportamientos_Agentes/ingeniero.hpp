@@ -426,7 +426,6 @@ private:
   list<Action> plan_mov5;                   // Plan de movimiento al tramo
   bool hayPlan5;                            // Si hay plan de movimiento en curso
   int ticks_espera;                         // Ticks esperando al técnico
-
 };
 
 #endif

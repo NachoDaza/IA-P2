@@ -1081,8 +1081,8 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
     plan_mov5.clear();
     if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
 
-    if (op == 1)  { return RAISE; }
-    if (op == -1) { return DIG;   }
+    if (op == 1)  { nivel5 = Estructura5::INVOCAR_TECNICO; return RAISE; }
+    if (op == -1) { nivel5 = Estructura5::INVOCAR_TECNICO; return DIG;   }
 
     // op == 0, no hace falta ajuste
     nivel5 = Estructura5::INVOCAR_TECNICO;
