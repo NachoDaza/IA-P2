@@ -754,27 +754,32 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
       if (hayPlan5T && !plan5T.empty()) {     // POR SI SE ATASCA CON EL OTRO AGENTE
         Action a = plan5T.front();
         if (a == WALK && sensores.agentes[2] != '_') {
-          ubicacion del = Delante({sensores.posF, sensores.posC, sensores.rumbo});
-          unsigned char terreno_original = mapaResultado[del.f][del.c];
-          mapaResultado[del.f][del.c] = 'P';
+          contador_bloqueo++;
+          if(contador_bloqueo > 3){           // PARA QUE NO CUENTE COMO BLOQUEO TODAS LAS DEMAS VECES
+            contador_bloqueo = 0;
+            ubicacion del = Delante({sensores.posF, sensores.posC, sensores.rumbo});
+            unsigned char terreno_original = mapaResultado[del.f][del.c];
+            mapaResultado[del.f][del.c] = 'P';
 
-          EstadoT ini, fin;
-          ini.site.f       = sensores.posF;
-          ini.site.c       = sensores.posC;
-          ini.site.brujula = sensores.rumbo;
-          ini.zapatillas   = tiene_zapatillas;
-          fin.site.f       = ultimo_gotoF;
-          fin.site.c       = ultimo_gotoC;
-          fin.site.brujula = norte;
-          fin.zapatillas   = tiene_zapatillas;
+            EstadoT ini, fin;
+            ini.site.f       = sensores.posF;
+            ini.site.c       = sensores.posC;
+            ini.site.brujula = sensores.rumbo;
+            ini.zapatillas   = tiene_zapatillas;
+            fin.site.f       = ultimo_gotoF;
+            fin.site.c       = ultimo_gotoC;
+            fin.site.brujula = norte;
+            fin.zapatillas   = tiene_zapatillas;
 
-          plan5T    = B_Estrella(ini, fin, mapaResultado, mapaCotas);
-          hayPlan5T = !plan5T.empty();
-          if (hayPlan5T) VisualizaPlan(ini.site, plan5T);
+            plan5T    = B_Estrella(ini, fin, mapaResultado, mapaCotas);
+            hayPlan5T = !plan5T.empty();
+            if (hayPlan5T) VisualizaPlan(ini.site, plan5T);
 
-          mapaResultado[del.f][del.c] = terreno_original;
+            mapaResultado[del.f][del.c] = terreno_original;
+          }
           return IDLE;
         }
+        contador_bloqueo = 0;
         plan5T.pop_front();
         return a;
     }

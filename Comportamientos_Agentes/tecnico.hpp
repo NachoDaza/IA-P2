@@ -110,6 +110,7 @@ public:
     hayPlan5T = false;
     ultimo_gotoF = -1;
     ultimo_gotoC = -1;
+    contador_bloqueo = 0;
   }
 
   ComportamientoTecnico(const ComportamientoTecnico &comport): Comportamiento(comport) {}
@@ -377,6 +378,7 @@ private:
   bool hayPlan5T;                             // Si hay plan en curso
   int ultimo_gotoF;                           // Última posición destino recibida fil
   int ultimo_gotoC;                           // Ultima posicion destino recibida col
+  int contador_bloqueo;                       // Recalcular A* en test 5.4
 };
 
 #endif
