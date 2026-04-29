@@ -755,7 +755,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
         Action a = plan5T.front();
         if (a == WALK && sensores.agentes[2] != '_') {
           contador_bloqueo++;
-          if(contador_bloqueo > 3){           // PARA QUE NO CUENTE COMO BLOQUEO TODAS LAS DEMAS VECES
+          if(contador_bloqueo > 10){           // PARA QUE NO CUENTE COMO BLOQUEO TODAS LAS DEMAS VECES, 10 para tiempo a girar i
             contador_bloqueo = 0;
             ubicacion del = Delante({sensores.posF, sensores.posC, sensores.rumbo});
             unsigned char terreno_original = mapaResultado[del.f][del.c];
