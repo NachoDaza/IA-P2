@@ -665,15 +665,15 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_4(Sensores sensores) {
 // FUNCIONES AUXILIARES NIVEL 5
 // =========================================================================
 /**
- * @brief Orienta al tecnico hacia la fila/columna destino dando un solo giro.
+ * @brief Devuelve el número de giros necesarios para estar bien orientado
  * @param fi int con la fila del tecnico
  * @param ci int con la columna del tecnico
  * @param fobj int con la fila objetivo a la que mirar
  * @param cobj int con la columna objetivo a la que mirar
  * @param rumbo rumbo actual (brujula) del tecnico
- * @return Devuelve IDLE si ya está orientado, sino devuelve hacia donde girar.
+ * @return Devuelve IDLE si ya está orientado, sino devuelve cuanto girar (-4 es 4 izq, 4 es 4 der, 0 es nada)
  */
-static Action GirarHaciaT(int fi, int ci, int fobj, int cobj, Orientacion rumbo) {
+static int GirarHaciaT(int fi, int ci, int fobj, int cobj, Orientacion rumbo) {
   // Solo admite orientaciones cardinales ortogonales (N/S/E/O).
   int df = fobj - fi;
   int dc = cobj - ci;
@@ -683,14 +683,14 @@ static Action GirarHaciaT(int fi, int ci, int fobj, int cobj, Orientacion rumbo)
   else if (df > 0 && dc == 0) objetivo = sur;
   else if (df == 0 && dc > 0) objetivo = este;
   else if (df == 0 && dc < 0) objetivo = oeste;
-  else return IDLE; // no adyacente ortogonal
+  else return 0; // no adyacente ortogonal
 
-  if (rumbo == objetivo) return IDLE;
+  if (rumbo == objetivo) return 0;
 
   // Calcular giro mas corto
   int diff = ((int)objetivo - (int)rumbo + 8) % 8;
-  if (diff <= 4) return TURN_SR;
-  else           return TURN_SL;
+  if (diff <= 4) return diff;
+  else           return diff - 8;
 }
 
 /**
@@ -706,6 +706,7 @@ static Action GirarHaciaT(int fi, int ci, int fobj, int cobj, Orientacion rumbo)
  */
 static pair<int,int> MejorAdyacente(int f, int c, int ft, int ct,
   const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &cotas) {
+
   const int df[4] = {-1, 1, 0, 0};
   const int dc[4] = { 0, 0,-1, 1};
 
@@ -760,7 +761,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
   int gi = sensores.GotoF;  
   int gc = sensores.GotoC;
 
-  // HA CAMBIADO DESTINO -------------------------------------------------------------------------------------------
+  // HA CAMBIADO DESTINO, VA -----------------------------------------------------------------------------------------
   if (gi != ultimo_gotoF || gc != ultimo_gotoC) {
     ultimo_gotoF = gi;
     ultimo_gotoC = gc;
@@ -772,12 +773,12 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
   // IR A DESTINO -------------------------------------------------------------------------------------------------
   if (nivel5Tecnico == Estructura5Tecnico::MOVER_A_DESTINO) {
 
-    // Calcular la mejor casilla adyacente al tramo (casilla del ingeniero)
+    // Calcular la mejor casilla adyacente al ingeniero
     auto [fAdj, cAdj] = MejorAdyacente(gi, gc, sensores.posF, sensores.posC, mapaResultado, mapaCotas);
 
-    if (fAdj == -1) return IDLE; // No hay casilla válida
+    if (fAdj == -1) return IDLE; 
 
-    // ¿Ya estamos en la casilla adyacente correcta?
+    // Ver si esta ya en esa casilla
     if (sensores.posF == fAdj && sensores.posC == cAdj) {
       hayPlan5T = false;
       plan5T.clear();
@@ -805,16 +806,17 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
       }
       return IDLE;
     }
-  }
+  } 
 
   // ORIENTARSE CORRECTAMENTE --------------------------------------------------------------------------------------
   if (nivel5Tecnico == Estructura5Tecnico::ORIENTAR) {
     // Orientarse hacia el ingeniero (gi, gc)
-    Action giro = GirarHaciaT(sensores.posF, sensores.posC, gi, gc, sensores.rumbo);
-    if (giro != IDLE) return giro;
-
-    // Ya orientado
-    nivel5Tecnico = Estructura5Tecnico::INSTALL;
+    int giros = GirarHaciaT(sensores.posF, sensores.posC, gi, gc, sensores.rumbo);
+    for(int i=0; i<abs(giros); i++){
+      if(giros > 0) return TURN_SR;
+      else if(giros < 0) return TURN_SL;
+      else nivel5Tecnico = Estructura5Tecnico::INSTALL;
+    }
   }
 
   // INTALL ---------------------------------------------------------------------------------------------------------
@@ -827,11 +829,10 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
       ultimo_gotoF = -1;
       ultimo_gotoC = -1;
       return INSTALL;
-    }
-    // ESPERAR INGENIERO ---------------------------------------------------------------------------------------------
+    }  
     return IDLE;
   }
-
+  
   return IDLE;
 }
 

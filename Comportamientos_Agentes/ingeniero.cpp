@@ -948,34 +948,6 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
 // =========================================================================
 // FUNCIONES AUXILIARES NIVEL 5
 // =========================================================================
-/**
- * @brief Orienta al ingeniero hacia la fila/columna destino dando un solo giro.
- * @param fi int con la fila del ingeniero
- * @param ci int con la columna del ingeniero
- * @param fobj int con la fila objetivo a la que mirar
- * @param cobj int con la columna objetivo a la que mirar
- * @param rumbo rumbo actual (brujula) del ingeniero
- * @return Devuelve IDLE si ya está orientado, sino devuelve hacia donde girar.
- */
-static Action GirarHacia(int fi, int ci, int fobj, int cobj, Orientacion rumbo) {
-  // Solo admite orientaciones cardinales ortogonales (N/S/E/O).
-  int df = fobj - fi;
-  int dc = cobj - ci;
-
-  Orientacion objetivo;
-  if      (df < 0 && dc == 0) objetivo = norte;
-  else if (df > 0 && dc == 0) objetivo = sur;
-  else if (df == 0 && dc > 0) objetivo = este;
-  else if (df == 0 && dc < 0) objetivo = oeste;
-  else return IDLE; // no adyacente ortogonal
-
-  if (rumbo == objetivo) return IDLE;
-
-  // Calcular giro mas corto
-  int diff = ((int)objetivo - (int)rumbo + 8) % 8;
-  if (diff <= 4) return TURN_SR;
-  else           return TURN_SL;
-}
  
 // =========================================================================
 // NIVEL 5
@@ -1092,7 +1064,6 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
   // INVOCAR TECNICO -------------------------------------------------------------------------------------------
   if (nivel5 == Estructura5::INVOCAR_TECNICO) {
     nivel5 = Estructura5::ESPERAR_TECNICO;
-    ticks_espera = 0;
     return COME;
   }
 
@@ -1106,15 +1077,21 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
     if (sensores.enfrente) {
       // El técnico está justo enfrente, orientado hacia MI, HACER INSTALL
       nivel5 = Estructura5::INSTALL;
+      ticks_espera = 0;
       return INSTALL;
     }
 
     // Límite de espera para evitar deadlock, VOLVER A INVOCAR Y ESPERAR
     if (ticks_espera > 300) {
       ticks_espera = 0;
-      return COME;
     }
-    return IDLE;
+
+    // Cuando pasan 6  ticks se pone a girar a buscar tecnico (primera vez es 6 + 60)
+    if (ticks_espera > 6) {
+      return TURN_SL;
+    }
+
+    return COME;
   }
 
   // INSTALL --------------------------------------------------------------------------------------------------------

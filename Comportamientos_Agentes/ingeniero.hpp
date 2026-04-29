@@ -81,7 +81,7 @@ enum class Estructura5 {
   INVOCAR_TECNICO,  // Enviar COME al técnico
   MOVER_A_TRAMO,    // Navegar hasta la posición del tramo actual
   ORIENTAR,         // Girarse para quedar enfrente del técnico
-  ESPERAR_TECNICO,  // IDLE mientras el técnico llega y se coloca
+  ESPERAR_TECNICO,  // COME mientras el técnico llega y se coloca
   INSTALL,          // Ejecutar INSTALL
   FIN               // Todo instalado
 };
@@ -115,9 +115,9 @@ public:
    * @param mapaR Mapa de terreno conocido
    * @param mapaC Mapa de cotas conocido
    */
-  ComportamientoIngeniero(std::vector<std::vector<unsigned char>> mapaR, 
-                         std::vector<std::vector<unsigned char>> mapaC): 
-                         Comportamiento(mapaR, mapaC) {
+  ComportamientoIngeniero(std::vector<std::vector<unsigned char>> mapaR, std::vector<std::vector<unsigned char>> mapaC): 
+    Comportamiento(mapaR, mapaC) {
+
     hayPlan = false;
     plan.clear();
     hayPlanTuberias = false;
@@ -127,10 +127,8 @@ public:
 
     nivel5 = Estructura5::PLANIFICAR;
     tramo_actual = 0;
-    ticks_espera = 0;
-    hayPlan5 = false;
-                          // Inicializar Variables de Estado
-                          
+    ticks_espera = -60;     // Primera vez mas margen
+    hayPlan5 = false;    
   }
 
   ComportamientoIngeniero(const ComportamientoIngeniero &comport)
@@ -420,7 +418,7 @@ private:
   ListaCasillasPlan  plan_tuberias;           // Almacena el plan de canalizacion de tuberias a realizar
 
   // Nivel 5
-  Estructura5 nivel5;
+  Estructura5 nivel5;                       // Enum class para organizar acciones nivel 5
   int tramo_actual;                         // Índice del tramo en ejecución
   list<Paso>::iterator it_tramo;            // Iterador al tramo actual del plan
   list<Action> plan_mov5;                   // Plan de movimiento al tramo

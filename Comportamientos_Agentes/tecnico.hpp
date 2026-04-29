@@ -100,10 +100,9 @@ public:
    * @param mapaR Mapa de terreno conocido
    * @param mapaC Mapa de cotas conocido
    */
-  ComportamientoTecnico(std::vector<std::vector<unsigned char>> mapaR, 
-                       std::vector<std::vector<unsigned char>> mapaC): 
-                       Comportamiento(mapaR, mapaC) {
-    // Inicializar Variables de Estado
+  ComportamientoTecnico(std::vector<std::vector<unsigned char>> mapaR, std::vector<std::vector<unsigned char>> mapaC): 
+    Comportamiento(mapaR, mapaC) {
+      
     hayPlan = false;
     tiene_zapatillas = false;
 
@@ -373,11 +372,11 @@ private:
 
   // Nivel 5
 
-  Estructura5Tecnico nivel5Tecnico;
-  list<Action> plan5T;         // Plan de movimiento al destino
-  bool hayPlan5T;              // Si hay plan en curso
-  int ultimo_gotoF;            // Última posición destino recibida
-  int ultimo_gotoC;
+  Estructura5Tecnico nivel5Tecnico;           // Enum class para organizar acciones nivel 5
+  list<Action> plan5T;                        // Plan de movimiento al destino
+  bool hayPlan5T;                             // Si hay plan en curso
+  int ultimo_gotoF;                           // Última posición destino recibida fil
+  int ultimo_gotoC;                           // Ultima posicion destino recibida col
 };
 
 #endif
