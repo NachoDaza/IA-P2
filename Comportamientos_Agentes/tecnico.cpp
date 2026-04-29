@@ -692,50 +692,6 @@ static int GirarHaciaT(int fi, int ci, int fobj, int cobj, Orientacion rumbo) {
   if (diff <= 4) return diff;
   else           return diff - 8;
 }
-
-/**
- * @brief Calcula las 4 casillas ortogonales adyacentes a (f,c) accesibles para el técnico.
- *        Devuelve la mejor (la de menor coste en A*) desde la posición actual del técnico.
- * @param f fila del ingeniero
- * @param c columna del ingeniero
- * @param ft fila tecnico
- * @param ct columna tecnico
- * @param terreno matriz del terreno del mapa
- * @param cotas matriz de cotas del mapa
- * @return pair de dos enteros con la mejor casilla de menor coste A* de las 4 ortogonales
- */
-static pair<int,int> MejorAdyacente(int f, int c, int ft, int ct,
-  const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &cotas) {
-
-  const int df[4] = {-1, 1, 0, 0};
-  const int dc[4] = { 0, 0,-1, 1};
-
-  pair<int,int> mejor = {-1,-1};
-  int mejor_dist = INT_MAX;
-
-  for (int i = 0; i < 4; i++) {
-    int nf = f + df[i];
-    int nc = c + dc[i];
-
-    // Limites
-    if (nf < 0 || nf >= (int)terreno.size() || nc < 0 || nc >= (int)terreno[0].size()) continue;
-    char t = terreno[nf][nc];
-
-    // Restriccion terreno
-    if (t == 'P' || t == 'M') continue;
-
-    // Accesible por altura desde la casilla del ingeniero (la adyacente debe estar ok)
-    if (abs((int)cotas[nf][nc] - (int)cotas[f][c]) > 1) continue;
-
-    // Distancia manhattan desde el técnico
-    int dist = abs(nf - ft) + abs(nc - ct);
-    if (dist < mejor_dist) {
-      mejor_dist = dist;
-      mejor = {nf, nc};
-    }
-  }
-  return mejor;
-}
  
 // =========================================================================
 // NIVEL 5
@@ -749,90 +705,111 @@ static pair<int,int> MejorAdyacente(int f, int c, int ft, int ct,
 Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
   if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
 
-  // ESPERA----------------------------------------------------------------------------------------------------------
-  if (!sensores.venpaca) {
-    nivel5Tecnico    = Estructura5Tecnico::ESPERAR;
-    hayPlan5T = false;
-    plan5T.clear();
+  // ESPERAR -------------------------------------------------------------------------------------------------------------
+  if (!sensores.venpaca && ultimo_gotoC == -1) {
+    nivel5Tecnico = Estructura5Tecnico::ESPERAR;
     return IDLE;
   }
 
-  // ES INVOCADO POR INGENIERO -------------------------------------------------------------------------------------
-  int gi = sensores.GotoF;  
-  int gc = sensores.GotoC;
-
-  // HA CAMBIADO DESTINO, VA -----------------------------------------------------------------------------------------
-  if (gi != ultimo_gotoF || gc != ultimo_gotoC) {
-    ultimo_gotoF = gi;
-    ultimo_gotoC = gc;
-    hayPlan5T    = false;
+  // ES INVOCADO ---------------------------------------------------------------------------------------------------------
+  if (ultimo_gotoF == -1 && ultimo_gotoC == -1) {
+    ultimo_gotoF  = sensores.GotoF;
+    ultimo_gotoC  = sensores.GotoC;
+    hayPlan5T     = false;
     plan5T.clear();
     nivel5Tecnico = Estructura5Tecnico::MOVER_A_DESTINO;
   }
 
-  // IR A DESTINO -------------------------------------------------------------------------------------------------
+  // GUARDA DESTINO ---------------------------------------------------------------------------------------------------------
+  int gi = ultimo_gotoF;
+  int gc = ultimo_gotoC;
+
+  // VA A DESTINO -----------------------------------------------------------------------------------------------------------
   if (nivel5Tecnico == Estructura5Tecnico::MOVER_A_DESTINO) {
 
-    // Calcular la mejor casilla adyacente al ingeniero
-    auto [fAdj, cAdj] = MejorAdyacente(gi, gc, sensores.posF, sensores.posC, mapaResultado, mapaCotas);
-
-    if (fAdj == -1) return IDLE; 
-
-    // Ver si esta ya en esa casilla
-    if (sensores.posF == fAdj && sensores.posC == cAdj) {
-      hayPlan5T = false;
+    if (sensores.posF == gi && sensores.posC == gc) {
+      // Llegamos: pasar a orientarse
+      hayPlan5T     = false;
       plan5T.clear();
       nivel5Tecnico = Estructura5Tecnico::ORIENTAR;
+      // Caemos al bloque ORIENTAR en este mismo tick
     } else {
-      // Construir o seguir plan de movimiento
+      // Construir plan si no hay uno válido
       if (!hayPlan5T || plan5T.empty()) {
         EstadoT ini, fin;
-        ini.site.f = sensores.posF; ini.site.c = sensores.posC;
-        ini.site.brujula = sensores.rumbo; ini.zapatillas = tiene_zapatillas;
-        fin.site.f = fAdj; fin.site.c = cAdj;
-        fin.site.brujula = norte; 
-        fin.zapatillas = tiene_zapatillas;
+        ini.site.f      = sensores.posF;
+        ini.site.c      = sensores.posC;
+        ini.site.brujula = sensores.rumbo;
+        ini.zapatillas  = tiene_zapatillas;
+        fin.site.f      = gi;
+        fin.site.c      = gc;
+        fin.site.brujula = norte;
+        fin.zapatillas  = tiene_zapatillas;
 
-        plan5T = B_Estrella(ini, fin, mapaResultado, mapaCotas);
+        plan5T   = B_Estrella(ini, fin, mapaResultado, mapaCotas);
         hayPlan5T = !plan5T.empty();
         if (hayPlan5T) VisualizaPlan(ini.site, plan5T);
       }
 
-      if (hayPlan5T && !plan5T.empty()) {
+      if (hayPlan5T && !plan5T.empty()) {     // POR SI SE ATASCA CON EL OTRO AGENTE
         Action a = plan5T.front();
-        if ((a == WALK) && sensores.agentes[2] != '_') return IDLE; // bloqueado
+        if (a == WALK && sensores.agentes[2] != '_') {
+          ubicacion del = Delante({sensores.posF, sensores.posC, sensores.rumbo});
+          unsigned char terreno_original = mapaResultado[del.f][del.c];
+          mapaResultado[del.f][del.c] = 'P';
+
+          EstadoT ini, fin;
+          ini.site.f       = sensores.posF;
+          ini.site.c       = sensores.posC;
+          ini.site.brujula = sensores.rumbo;
+          ini.zapatillas   = tiene_zapatillas;
+          fin.site.f       = ultimo_gotoF;
+          fin.site.c       = ultimo_gotoC;
+          fin.site.brujula = norte;
+          fin.zapatillas   = tiene_zapatillas;
+
+          plan5T    = B_Estrella(ini, fin, mapaResultado, mapaCotas);
+          hayPlan5T = !plan5T.empty();
+          if (hayPlan5T) VisualizaPlan(ini.site, plan5T);
+
+          mapaResultado[del.f][del.c] = terreno_original;
+          return IDLE;
+        }
         plan5T.pop_front();
         return a;
-      }
-      return IDLE;
     }
-  } 
-
-  // ORIENTARSE CORRECTAMENTE --------------------------------------------------------------------------------------
-  if (nivel5Tecnico == Estructura5Tecnico::ORIENTAR) {
-    // Orientarse hacia el ingeniero (gi, gc)
-    int giros = GirarHaciaT(sensores.posF, sensores.posC, gi, gc, sensores.rumbo);
-    for(int i=0; i<abs(giros); i++){
-      if(giros > 0) return TURN_SR;
-      else if(giros < 0) return TURN_SL;
-      else nivel5Tecnico = Estructura5Tecnico::INSTALL;
+    return IDLE;
     }
   }
 
-  // INTALL ---------------------------------------------------------------------------------------------------------
+  // ORIENTARSE ---------------------------------------------------------------------------------------------------------
+  if (nivel5Tecnico == Estructura5Tecnico::ORIENTAR) {
+    if (sensores.agentes[2] != '_') {
+        if(sensores.enfrente) nivel5Tecnico = Estructura5Tecnico::INSTALL;
+        else return IDLE;
+        // fall-through al bloque INSTALL
+    } else {
+        int giros = GirarHaciaT(sensores.posF, sensores.posC, sensores.GotoF, sensores.GotoC, sensores.rumbo);
+        if (giros > 0) return TURN_SR;
+        if (giros < 0) return TURN_SL;
+        // giros == 0 significa que GotoF/C == posF/C (el técnico está en su propio destino)
+        return TURN_SR;
+    }
+  }
+
+  // INSTALL ----------------------------------------------------------------------------------------------------
   if (nivel5Tecnico == Estructura5Tecnico::INSTALL) {
-    // Si el sensor enfrente está activo (el ingeniero nos mira), instalar
     if (sensores.enfrente) {
-      nivel5Tecnico    = Estructura5Tecnico::ESPERAR; // Resetear para el siguiente tramo
-      hayPlan5T = false;
+      nivel5Tecnico = Estructura5Tecnico::ESPERAR;
+      hayPlan5T     = false;
       plan5T.clear();
-      ultimo_gotoF = -1;
-      ultimo_gotoC = -1;
+      ultimo_gotoF  = -1;
+      ultimo_gotoC  = -1;
       return INSTALL;
-    }  
+    }
+    // El ingeniero aún no nos mira: esperar
     return IDLE;
   }
-  
   return IDLE;
 }
 
@@ -1105,8 +1082,6 @@ void ComportamientoTecnico::PintaPlan(const list<Action> &plan)
   }
   cout << "( longitud " << plan.size() << ")" << endl;
 }
-
-
 
 /**
  * @brief Convierte un plan de acciones en una lista de casillas para

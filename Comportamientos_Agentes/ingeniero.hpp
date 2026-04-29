@@ -127,8 +127,9 @@ public:
 
     nivel5 = Estructura5::PLANIFICAR;
     tramo_actual = 0;
-    ticks_espera = -60;     // Primera vez mas margen
     hayPlan5 = false;    
+    ultimo_tramo_f = -1;
+    ultimo_tramo_c = -1;
   }
 
   ComportamientoIngeniero(const ComportamientoIngeniero &comport)
@@ -424,6 +425,8 @@ private:
   list<Action> plan_mov5;                   // Plan de movimiento al tramo
   bool hayPlan5;                            // Si hay plan de movimiento en curso
   int ticks_espera;                         // Ticks esperando al técnico
+  int ultimo_tramo_f;
+  int ultimo_tramo_c;                       // Casilla ultimo tramo (donde estara tecnico)
 };
 
 #endif

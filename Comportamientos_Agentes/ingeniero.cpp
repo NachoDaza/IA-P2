@@ -949,6 +949,35 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
 // FUNCIONES AUXILIARES NIVEL 5
 // =========================================================================
  
+/**
+ * @brief Devuelve el número de giros necesarios para estar bien orientado
+ * @param fi int con la fila del ingeniero
+ * @param ci int con la columna del ingeniero
+ * @param fobj int con la fila objetivo a la que mirar
+ * @param cobj int con la columna objetivo a la que mirar
+ * @param rumbo rumbo actual (brujula) del tecnico
+ * @return Devuelve IDLE si ya está orientado, sino devuelve cuanto girar (-4 es 4 izq, 4 es 4 der, 0 es nada)
+ */
+static int GirarHaciaI(int fi, int ci, int fobj, int cobj, Orientacion rumbo) {
+  // Solo admite orientaciones cardinales ortogonales (N/S/E/O).
+  int df = fobj - fi;
+  int dc = cobj - ci;
+
+  Orientacion objetivo;
+  if      (df < 0 && dc == 0) objetivo = norte;
+  else if (df > 0 && dc == 0) objetivo = sur;
+  else if (df == 0 && dc > 0) objetivo = este;
+  else if (df == 0 && dc < 0) objetivo = oeste;
+  else return 0; // no adyacente ortogonal
+
+  if (rumbo == objetivo) return 0;
+
+  // Calcular giro mas corto
+  int diff = ((int)objetivo - (int)rumbo + 8) % 8;
+  if (diff <= 4) return diff;
+  else           return diff - 8;
+}
+
 // =========================================================================
 // NIVEL 5
 // =========================================================================
@@ -960,7 +989,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
  */
 Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores)
 {
-  // PLANIFICAR IGUAL QUE EN NIVEL 4 -----------------------------------------------------------------------
+  // 1. PLANIFICAR IGUAL QUE EN NIVEL 4 -----------------------------------------------------------------------
   if (nivel5 == Estructura5::PLANIFICAR) {
     if (!hayPlanTuberias && !intentadoBuscar) {
       intentadoBuscar = true;
@@ -1010,12 +1039,12 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
     return IDLE;
   }
 
-  // FILA, COL Y OP DE TRAMO (PASO)
+  // FILA, COL Y OP DE TRAMO (PASO) ------------------------------------------------------------------
   int tf = it_tramo->fil;
   int tc = it_tramo->col;
   int op = it_tramo->op;
 
-  // MODIFICAR TERRENO EN CADA CASILLA SI ES NECESARIO DEL PLAN-----------------------------------------
+  // 2. MODIFICAR TERRENO EN CADA CASILLA SI ES NECESARIO DEL PLAN-----------------------------------------
   if (nivel5 == Estructura5::MODIFICAR_TERRENO) {
 
     // Si el ingeniero no está en la casilla del tramo, primero hay que ir
@@ -1058,65 +1087,111 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
 
     // op == 0, no hace falta ajuste
     nivel5 = Estructura5::INVOCAR_TECNICO;
-    return IDLE;
   }
 
-  // INVOCAR TECNICO -------------------------------------------------------------------------------------------
+  // 3. INVOCAR TECNICO -------------------------------------------------------------------------------------------
   if (nivel5 == Estructura5::INVOCAR_TECNICO) {
-    nivel5 = Estructura5::ESPERAR_TECNICO;
-    return COME;
-  }
+    // Guardar dónde va el técnico (casilla actual = tf, tc) ANTES de avanzar el iterador
+    ultimo_tramo_f = tf;
+    ultimo_tramo_c = tc;
 
-  // ESPERAR TECNICO ----------------------------------------------------------------------------------------------
-  if (nivel5 == Estructura5::ESPERAR_TECNICO) {
-    if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
-
-    // Esperar a que el sensor enfrente se active (técnico en casilla adyacente mirando al ingeniero)
-    ticks_espera++;
-
-    if (sensores.enfrente) {
-      // El técnico está justo enfrente, orientado hacia MI, HACER INSTALL
-      nivel5 = Estructura5::INSTALL;
-      ticks_espera = 0;
-      return INSTALL;
-    }
-
-    // Límite de espera para evitar deadlock, VOLVER A INVOCAR Y ESPERAR
-    if (ticks_espera > 300) {
-      ticks_espera = 0;
-    }
-
-    // Cuando pasan 6  ticks se pone a girar a buscar tecnico (primera vez es 6 + 60)
-    if (ticks_espera > 6) {
-      return TURN_SL;
-    }
-
-    return COME;
-  }
-
-  // INSTALL --------------------------------------------------------------------------------------------------------
-  if (nivel5 == Estructura5::INSTALL) {
-    if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
-
-    // Avanzar al siguiente tramo, reset de parametros e incremento iterador tramo y tramo_actual
     ++it_tramo;
     tramo_actual++;
     plan_mov5.clear();
     hayPlan5 = false;
-    ticks_espera = 0;
+
+    if (it_tramo == plan_tuberias.end()) {
+      nivel5 = Estructura5::ESPERAR_TECNICO;
+    } else {
+      nivel5 = Estructura5::MOVER_A_TRAMO;
+    }
+    return COME;
+  }
+
+  // 4. MOVER AL SIGUIENTE TRAMO MIENTRAS EL TECNICO VIENE ----------------------------------------------------------
+  if (nivel5 == Estructura5::MOVER_A_TRAMO) {
+    if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
+
+    int ntf = it_tramo->fil;
+    int ntc = it_tramo->col;
+    int nop = it_tramo->op;
+
+    // Navegar al siguiente tramo
+    if (sensores.posF != ntf || sensores.posC != ntc) {
+      if (!hayPlan5 || plan_mov5.empty()) {
+        EstadoI ini5, fin5;
+        ini5.site.f = sensores.posF;
+        ini5.site.c = sensores.posC;
+        ini5.site.brujula = sensores.rumbo;
+        ini5.zapatillas = tiene_zapatillas;
+        fin5.site.f = ntf;
+        fin5.site.c = ntc;
+        fin5.site.brujula = norte;
+        fin5.zapatillas = tiene_zapatillas;
+        plan_mov5 = B_Anchura(ini5, fin5, mapaResultado, mapaCotas);
+        hayPlan5 = !plan_mov5.empty();
+        if (hayPlan5) VisualizaPlan(ini5.site, plan_mov5);
+      }
+      if (hayPlan5 && !plan_mov5.empty()) {
+        Action a = plan_mov5.front();
+        if ((a == WALK || a == JUMP) &&
+            (sensores.agentes[2] != '_' || sensores.agentes[6] != '_'))
+          return IDLE;
+        plan_mov5.pop_front();
+        return a;
+      }
+      return IDLE;
+    }
+
+    // Ya en la casilla del siguiente tramo: modificar terreno si hace falta
+    hayPlan5 = false;
+    plan_mov5.clear();
+
+    if (nop == 1)  { nivel5 = Estructura5::ESPERAR_TECNICO; return RAISE; }
+    if (nop == -1) { nivel5 = Estructura5::ESPERAR_TECNICO; return DIG;   }
+
+    // nop == 0, sin ajuste
+    nivel5 = Estructura5::ESPERAR_TECNICO;
+  }
+
+  // 5. ESPERAR TECNICO Y ORIENTARSE -------------------------------------------------------------------------------------
+  if (nivel5 == Estructura5::ESPERAR_TECNICO) {
+    if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
+
+    // Orientarse hacia donde está el técnico (tramo_tecnico_F/C)
+    int giros = GirarHaciaI(sensores.posF, sensores.posC, ultimo_tramo_f, ultimo_tramo_c, sensores.rumbo);
+    if (giros > 0) return TURN_SR;
+    if (giros < 0) return TURN_SL;
+
+    // Ya orientado: esperar a que el técnico llegue y nos mire
+    if (sensores.enfrente) {
+      nivel5 = Estructura5::INSTALL;
+      return INSTALL;
+    }
+
+    return COME;
+  }
+
+  // 6. INSTALL --------------------------------------------------------------------------------------------------------
+  if (nivel5 == Estructura5::INSTALL) {
+    if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
+
+    plan_mov5.clear();
+    hayPlan5 = false;
 
     if (it_tramo == plan_tuberias.end()) {
       nivel5 = Estructura5::FIN;
       return IDLE;
     }
 
-    // Preparar siguiente tramo: ajustar terreno
-    nivel5 = Estructura5::MODIFICAR_TERRENO;
-    return IDLE;
+    // Hay más tramos: invocar al técnico en la casilla actual (siguiente del plan)
+    nivel5 = Estructura5::INVOCAR_TECNICO;
   }
 
   return IDLE;
 }
+
+
 
 // =========================================================================
 // NIVEL 6
