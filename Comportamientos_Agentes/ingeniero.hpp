@@ -130,6 +130,7 @@ public:
     hayPlan5 = false;    
     ultimo_tramo_f = -1;
     ultimo_tramo_c = -1;
+    contador_bloqueo = 0;
   }
 
   ComportamientoIngeniero(const ComportamientoIngeniero &comport)
@@ -427,6 +428,7 @@ private:
   int ticks_espera;                         // Ticks esperando al técnico
   int ultimo_tramo_f;
   int ultimo_tramo_c;                       // Casilla ultimo tramo (donde estara tecnico)
+  int contador_bloqueo;                     // Nivel 5 
 };
 
 #endif

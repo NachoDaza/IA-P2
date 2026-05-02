@@ -1068,8 +1068,30 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
       if (hayPlan5 && !plan_mov5.empty()) {
         Action a = plan_mov5.front();
         if ((a == WALK || a == JUMP) &&
-            (sensores.agentes[2] != '_' || sensores.agentes[6] != '_'))
+          (sensores.agentes[2] != '_' || sensores.agentes[6] != '_')) {
+          contador_bloqueo++;
+          if (contador_bloqueo > 10) {
+            contador_bloqueo = 0;
+            ubicacion del = Delante({sensores.posF, sensores.posC, sensores.rumbo});
+            unsigned char terreno_original = mapaResultado[del.f][del.c];
+            mapaResultado[del.f][del.c] = 'P';
+            EstadoI ini5, fin5;
+            ini5.site.f = sensores.posF;
+            ini5.site.c = sensores.posC;
+            ini5.site.brujula = sensores.rumbo;
+            ini5.zapatillas = tiene_zapatillas;
+            fin5.site.f = tf;
+            fin5.site.c = tc;
+            fin5.site.brujula = norte;
+            fin5.zapatillas = tiene_zapatillas;
+            plan_mov5 = B_Anchura(ini5, fin5, mapaResultado, mapaCotas);
+            hayPlan5 = !plan_mov5.empty();
+            if (hayPlan5) VisualizaPlan(ini5.site, plan_mov5);
+            mapaResultado[del.f][del.c] = terreno_original;
+          }
           return IDLE;
+        }
+        contador_bloqueo = 0;
         plan_mov5.pop_front();
         if (sensores.superficie[0] == 'D') tiene_zapatillas = true;
         return a;
@@ -1135,8 +1157,30 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
       if (hayPlan5 && !plan_mov5.empty()) {
         Action a = plan_mov5.front();
         if ((a == WALK || a == JUMP) &&
-            (sensores.agentes[2] != '_' || sensores.agentes[6] != '_'))
+          (sensores.agentes[2] != '_' || sensores.agentes[6] != '_')) {
+          contador_bloqueo++;
+          if (contador_bloqueo > 10) {
+            contador_bloqueo = 0;
+            ubicacion del = Delante({sensores.posF, sensores.posC, sensores.rumbo});
+            unsigned char terreno_original = mapaResultado[del.f][del.c];
+            mapaResultado[del.f][del.c] = 'P';
+            EstadoI ini5, fin5;
+            ini5.site.f = sensores.posF;
+            ini5.site.c = sensores.posC;
+            ini5.site.brujula = sensores.rumbo;
+            ini5.zapatillas = tiene_zapatillas;
+            fin5.site.f = ntf;
+            fin5.site.c = ntc;
+            fin5.site.brujula = norte;
+            fin5.zapatillas = tiene_zapatillas;
+            plan_mov5 = B_Anchura(ini5, fin5, mapaResultado, mapaCotas);
+            hayPlan5 = !plan_mov5.empty();
+            if (hayPlan5) VisualizaPlan(ini5.site, plan_mov5);
+            mapaResultado[del.f][del.c] = terreno_original;
+          }
           return IDLE;
+        }
+        contador_bloqueo = 0;
         plan_mov5.pop_front();
         return a;
       }

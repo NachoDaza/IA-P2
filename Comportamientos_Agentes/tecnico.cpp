@@ -424,6 +424,9 @@ bool ComportamientoTecnico::CasillaAccesibleTecnico(const EstadoT &st, const vec
 
 EstadoT ComportamientoTecnico::applyT(Action accion, const EstadoT & st, const vector<vector<unsigned char>> &terreno, const vector<vector<unsigned char>> &altura){
   EstadoT next = st;
+  // Actualizar zapatillas en la casilla actual antes de moverse
+  if (terreno[st.site.f][st.site.c] == 'D') next.zapatillas = true;
+  
   switch(accion){
     case WALK:
       if (!CasillaAccesibleTecnico(st,terreno,altura)) return st;
