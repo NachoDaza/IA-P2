@@ -762,7 +762,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
             contador_bloqueo = 0;
             ubicacion del = Delante({sensores.posF, sensores.posC, sensores.rumbo});
             unsigned char terreno_original = mapaResultado[del.f][del.c];
-            mapaResultado[del.f][del.c] = 'P';
+            mapaResultado[del.f][del.c] = 'P';                                                  // Marcar omo precipicio para recalcular
 
             EstadoT ini, fin;
             ini.site.f       = sensores.posF;
@@ -801,7 +801,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_5(Sensores sensores) {
         if (giros > 0) return TURN_SR;
         if (giros < 0) return TURN_SL;
         // giros == 0 significa que GotoF/C == posF/C (el técnico está en su propio destino)
-        return TURN_SR;
+        return IDLE;
     }
   }
 
