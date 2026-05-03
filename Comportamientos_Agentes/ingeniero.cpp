@@ -254,9 +254,11 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
   // Para el test 20, que quizas molesta al ingeniero si hay otra U mas profunda con diferencia altura
   if(sensores.superficie[0] == 'U') { //Llegue a una U
     
-    if((i == 'U' && otro_agente != 1) || (c == 'U' && otro_agente != 2) || (d == 'U' && otro_agente != 3)){
+    if(i == 'U' && otro_agente != 1) return TURN_SL;
+    if(c == 'U' && otro_agente != 2) return WALK;
+    if(d == 'U' && otro_agente != 3) return TURN_SR;
 
-    }else return IDLE;
+    return IDLE;
   }
 
   switch (pos)
@@ -267,7 +269,7 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_0(Sensores sensores
   
   // Por defecto gira der  y cada max_giros_cons ticks de tiempo cambia el giro predefinido
   // Giros mas cambiantes en mapas mas grandes
-  default:  if(contador_tiempo_giro > 50){
+  default:  if(contador_tiempo_giro > max_giros_cons){
               contador_tiempo_giro = 0;
               cambio_giro = !cambio_giro;
             }
@@ -730,7 +732,6 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   p0.op = op_inicio;
 
   if(op_inicio != 0) root.impacto_ecologico += CosteEcologico(p0, t_root);
-  root.impacto_ecologico += CosteEcologico(p0, t_root);
   root.estado.altura += op_inicio; 
 
   root.plan.push_back(p0);
@@ -796,6 +797,18 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
       int ops[] = {0, 1, -1};
       for (int opB : ops) {
         
+        // Si queremos modificar esta casilla, verificar que no fue ya modificada
+        if (opB != 0) {
+            bool ya_modificada = false;
+            for (const auto &paso : current.plan) {
+                if (paso.fil == nf && paso.col == nc && paso.op != 0) {
+                    ya_modificada = true;
+                    break;
+                }
+            }
+            if (ya_modificada) continue;
+        }
+
         // RESTRICCIONES PARA DIG / RAISE SEGUN GUION
         if (opB == 1 && (alt_B_orig >= 9 || terreno[nf][nc] == 'A')) continue;
         if (opB == -1 && (alt_B_orig <= 1 || terreno[nf][nc] == 'A')) continue;
@@ -839,7 +852,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           if (it2 == best_g.end() || nuevo_g < it2->second.first || 
              (nuevo_g == it2->second.first && nuevo_eco < it2->second.second)) {
               
-              //best_g[next_st] = {nuevo_g, nuevo_eco};
+              best_g[next_st] = {nuevo_g, nuevo_eco};
 
               NodoTuberiaI child;
               child.estado = next_st;

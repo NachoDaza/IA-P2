@@ -240,9 +240,17 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
   // Para el test 20, que quizas molesta al ingeniero si hay otra U mas profunda con diferencia altura
   if(sensores.superficie[0] == 'U') { //Llegue a una U
     
-    if((i == 'U' && otro_agente != 1) || (c == 'U' && otro_agente != 2) || (d == 'U' && otro_agente != 3)){
+    if(i == 'U' && otro_agente != 1) return TURN_SL;
+    if(c == 'U' && otro_agente != 2) return WALK;
+    if(d == 'U' && otro_agente != 3) return TURN_SR;
 
-    }else return IDLE;
+    if(otro_agente != 0){
+      if((c == 'C' || c == 'D') && otro_agente != 2) return WALK;
+      if((i == 'C' || i == 'D') && otro_agente != 1) return TURN_SL;
+      if((d == 'C' || d == 'D') && otro_agente != 3) return TURN_SR;
+    }
+    // Default gira derecha, para ver si molesta
+    return TURN_SR;
   }
   
   switch (pos)
@@ -253,7 +261,7 @@ Action ComportamientoTecnico::ComportamientoTecnicoNivel_0(Sensores sensores) {
 
   // Por defecto gira izq y cada max_giros_cons ticks de tiempo cambia el giro predefinido
   // Giros mas cambiantes en mapas mas grandes
-  default:  if(contador_tiempo_giro > 50){
+  default:  if(contador_tiempo_giro > max_giros_cons){
               contador_tiempo_giro = 0;
               cambio_giro = !cambio_giro;
             }
