@@ -686,25 +686,6 @@ int getHeuristica(const EstadoTuberiaI &st, const vector<pair<int,int>> &plantas
     return h;
 }
 
-/**
- * @brief Funcion que elimina la planta mas cercana si se excede el coste ecologico.
- * @param st Estado que sera el inicial de la belkanita para buscar la U mas cercana.
- * @param plantas Vector con las plantas U encontradas.
- */
-void EliminarPlantaMasCercana(const EstadoI &st, vector<pair<int,int>> &plantas){
-  int menor_dist = INT_MAX;
-  for(const auto &planta : plantas){
-    int dist = abs(st.site.f - planta.first) + abs(st.site.c - planta.second);
-    if(dist < menor_dist) menor_dist = dist;
-  }
-  int n = 0;
-  for(int i = 0; i < plantas.size(); i++){
-    int dist = abs(st.site.f - plantas[i].first) + abs(st.site.c - plantas[i].second);
-    if(dist == menor_dist){ n = i; break; }
-  }
-  plantas.erase(plantas.begin() + n);
-}
-
 ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &inicio, int op_inicio, const vector<vector<unsigned char>> &terreno, 
   const vector<vector<unsigned char>> &altura, int max_ecologico, const vector<pair<int,int>> &plantas){
   
@@ -933,18 +914,9 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_4(Sensores sensores
       if (op_inicio == -1 && alt_belkanita <= 1)   continue;
     
       vector<pair<int,int>> plantas = LocalizarPlantas(mapaResultado);
-      cout << "Plantas: " << plantas.size() << endl;
-
+      
       ListaCasillasPlan actual;
-      while(!plantas.empty()){
-        actual = B_Estrella_Tuberias(inicio, op_inicio, mapaResultado, mapaCotas, sensores.max_ecologico, plantas);
-
-        // SI ENCUENTRA PLAN
-        if (!actual.empty()) break;       
-
-        // SI NO ELIMINA LA MAS CERCANA
-        EliminarPlantaMasCercana(inicio, plantas); 
-      }
+      actual = B_Estrella_Tuberias(inicio, op_inicio, mapaResultado, mapaCotas, sensores.max_ecologico, plantas);
 
       if(!actual.empty() && (mejor_plan.empty() || actual.size() < mejor_plan.size())){
         mejor_plan = actual;
@@ -1024,12 +996,8 @@ Action ComportamientoIngeniero::ComportamientoIngenieroNivel_5(Sensores sensores
 
         vector<pair<int,int>> plantas = LocalizarPlantas(mapaResultado);
         ListaCasillasPlan actual;
-        while (!plantas.empty()) {
-          actual = B_Estrella_Tuberias(inicio, op_inicio, mapaResultado, mapaCotas,
-                                        sensores.max_ecologico, plantas);
-          if (!actual.empty()) break;
-          EliminarPlantaMasCercana(inicio, plantas);
-        }
+        actual = B_Estrella_Tuberias(inicio, op_inicio, mapaResultado, mapaCotas, sensores.max_ecologico, plantas);
+        
         if (!actual.empty() && (mejor_plan.empty() || actual.size() < mejor_plan.size()))
           mejor_plan = actual;
       }
