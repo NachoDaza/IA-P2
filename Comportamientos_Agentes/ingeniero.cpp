@@ -697,16 +697,14 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   root.estado.c = inicio.site.c;
   root.estado.altura = altura[inicio.site.f][inicio.site.c];
   root.plan.clear();
-  root.g = 0;
   root.impacto_ecologico = 0;
-
-  ListaCasillasPlan best_plan;
-  int best_cost = INT_MAX;
-
+  root.g = 0;
   root.h = getHeuristica(root.estado, plantas);
-  root.f = root.g + root.h;
 
   char t_root = terreno[inicio.site.f][inicio.site.c];
+  ListaCasillasPlan best_plan;
+  int best_cost = INT_MAX;
+  
   Paso p0;
   p0.fil = inicio.site.f;
   p0.col = inicio.site.c;
@@ -723,80 +721,80 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
 
   while (!frontier.empty()) {
 
-    // SACAR MEJOR NODO
+    // Sacar mejor nodo (ordenados por g+h, luego por altura y luego por ecologico)
     NodoTuberiaI current = frontier.top();
     frontier.pop();
 
-    // PODA POR COSTE ECOLOGICO EXCEDIDO
+    // Poda si supera max_ecologico
     if(current.impacto_ecologico > max_ecologico){
       continue;
     }
 
-    // SI ESTA Y TIENE PEOR G SE SALTA
+    // Si ya esta con menor g, se poda
     auto it = best_g.find(current.estado);
-
     if (it != best_g.end() && current.g > it->second.first) 
       continue;
 
-    // SI ESTA Y TIENE MISMO G PERO PEOR IMPACTO SE SALTA
+    // Si esta con igual g pero menor ecologico, se poda  --------------------------------------------------------REVISAR ESTO
     if (it != best_g.end() && current.g == it->second.first && 
         current.impacto_ecologico > it->second.second)
         continue;
     
     best_g[current.estado] = {current.g, current.impacto_ecologico};
 
-    // SI NO TIENE MEJOR COSTE NO SE INSERTA
-    if (current.f > best_cost)
+    // Si tiene peor g que el mejor encontrado, se poda
+    if (current.g > best_cost)
       continue;
 
-    // OBJETIVO
+    // Comprobar objetivo
     if (terreno[current.estado.f][current.estado.c] == 'U') {
-        if (current.f <= best_cost) {
-            best_cost = current.f;
+        if (current.g <= best_cost) {
+            best_cost = current.g;
             best_plan = current.plan;
         }
         continue;
     }
-    // EXPANDIR 
+
+    // Expandir hijos
     for (int i = 0; i < 4; i++) {
 
       int nf = current.estado.f + df[i];
       int nc = current.estado.c + dc[i];
 
-      // LIMITES
+      // Limites
       if (nf < 0 || nc < 0 || nf >= (int)terreno.size() || nc >= (int)terreno[0].size())
         continue;
 
-      // RESTRICCIONES TERRENO
+      // Restricciones terreno
       if (terreno[nf][nc] == 'B' || terreno[nf][nc] == 'M' || terreno[nf][nc] == 'P')
         continue;
 
-      int alt_A = current.estado.altura; // Altura inamovible de donde partimos
-      int alt_B_orig = altura[nf][nc];           // Altura natural del destino
+      int alt_A = current.estado.altura;          // Altura inamovible de donde partimos
+      int alt_B_orig = altura[nf][nc];            // Altura del destino antes de modificar
 
-      // SOLO SE MODIFICA DESTINO
+      // Solo modifico destino (con DIG, RAISE, INSTALL)
       int ops[] = {0, 1, -1};
       for (int opB : ops) {
         
-        // Si queremos modificar esta casilla, verificar que no fue ya modificada
+        // Antes de modificar, verificar si fue modificada
         if (opB != 0) {
-            bool ya_modificada = false;
-            for (const auto &paso : current.plan) {
-                if (paso.fil == nf && paso.col == nc && paso.op != 0) {
-                    ya_modificada = true;
-                    break;
-                }
+          bool ya_modificada = false;
+          for (const auto &paso : current.plan) {
+            if (paso.fil == nf && paso.col == nc && paso.op != 0) {
+              ya_modificada = true;
+              break;
             }
-            if (ya_modificada) continue;
+          }
+          if (ya_modificada) continue;
         }
 
-        // RESTRICCIONES PARA DIG / RAISE SEGUN GUION
+        // Restricciones segun guion para DIG/RAISE
         if (opB == 1 && (alt_B_orig >= 9 || terreno[nf][nc] == 'A')) continue;
         if (opB == -1 && (alt_B_orig <= 1 || terreno[nf][nc] == 'A')) continue;
 
-        int alt_B_nueva = alt_B_orig + opB;
+        int alt_B_nueva = alt_B_orig + opB;           // Actualizar nueva altura casilla destino
 
-        // POR GRAVEDAD
+        // Restriccion fluido gravedad
         if (alt_B_nueva == alt_A || alt_B_nueva == alt_A - 1) {
           
           Paso p; 
@@ -804,7 +802,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           p.col = nc; 
           p.op = opB;
 
-          // PARA CALCULAR COSTE INSTALL TENER EN CUENTA AMBAS CASILLAS TECNICO + INGENIERO
+          // Calcular coste install se suman ambas casillas (install es entre ambas)
           char t_origen = terreno[current.estado.f][current.estado.c];
           char t_destino = terreno[nf][nc];
 
@@ -818,34 +816,32 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           p_dest.col = nc; 
           p_dest.op = 0;
 
-         int nuevo_eco = current.impacto_ecologico + CosteEcologico(p_orig, t_origen) + CosteEcologico(p_dest, t_destino); 
-
+          // Actualizar nuevo ecologico
+          int nuevo_eco = current.impacto_ecologico + CosteEcologico(p_orig, t_origen) + CosteEcologico(p_dest, t_destino); 
           if (opB != 0) nuevo_eco += CosteEcologico(p, t_destino);  
           
+          // Poda si supera a max_ecologico
           if (nuevo_eco > max_ecologico) continue;
 
           EstadoTuberiaI next_st = {nf, nc, alt_B_nueva};
           int nuevo_g = current.g + 1;
 
+          // Busca y si existe y este tiene menor g o igual g pero menor impacto, lo inserta --------------------------------------------------------REVISAR ESTO
           auto it2 = best_g.find(next_st);
-          
-          // SI ES NUEVO O MEJOR EN ECOLOGICO CON MISMOS INSTALL
-          if (it2 == best_g.end() || nuevo_g < it2->second.first || 
-             (nuevo_g == it2->second.first && nuevo_eco < it2->second.second)) {
+          if (it2 == best_g.end() || nuevo_g <= it2->second.first || (nuevo_g == it2->second.first && nuevo_eco < it2->second.second)) {
               
-              best_g[next_st] = {nuevo_g, nuevo_eco};
+            best_g[next_st] = {nuevo_g, nuevo_eco};
 
-              NodoTuberiaI child;
-              child.estado = next_st;
-              child.g = nuevo_g;
-              child.impacto_ecologico = nuevo_eco;
-              child.h = getHeuristica(child.estado, plantas);
-              child.f = child.g + child.h;
-              
-              child.plan = current.plan;
-              child.plan.push_back(p); 
+            NodoTuberiaI child;
+            child.estado = next_st;
+            child.g = nuevo_g;
+            child.impacto_ecologico = nuevo_eco;
+            child.h = getHeuristica(child.estado, plantas);
+            
+            child.plan = current.plan;
+            child.plan.push_back(p); 
 
-              frontier.push(child);
+            frontier.push(child);
           }
         }
       }        

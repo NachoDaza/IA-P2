@@ -67,24 +67,24 @@ struct EstadoTuberiaI {
 };
 
 // Sturct para representar el nodo de tuberias en el nivel 4
-// Un nodo tuberia contiene un estado (struct) una lista de pasos (plan), installs (g), heuristica manhattan (h) y f (suma de ambos)
+// Un nodo tuberia contiene un estado (struct) una lista de pasos (plan), installs (g), heuristica manhattan (h) 
 // ademas del impacto ecologico acumulado
 struct NodoTuberiaI{
   EstadoTuberiaI  estado;
   ListaCasillasPlan plan;                  
   int g;
   int h;
-  int f;
   int impacto_ecologico;
 };
 
 // Struct para la cola con prioridades del nivel 4, que organiza segun el numero de installs (g) y heuristica (h)
-// En caso de empate se desempata por menor impacto ecologico
+// En caso de empate se desempata primero por altura y luego por impacto ecologico
 struct CompareNodoTuberiaI {
   bool operator()(const NodoTuberiaI &a, const NodoTuberiaI &b) const {
     if (a.g + a.h != b.g + b.h)
         return (a.g + a.h) > (b.g + b.h); 
-
+    if (a.estado.altura != b.estado.altura)
+        return a.estado.altura < b.estado.altura;  
     return a.impacto_ecologico > b.impacto_ecologico; 
   }
 };
