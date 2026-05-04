@@ -67,13 +67,14 @@ struct EstadoTuberiaI {
 };
 
 // Sturct para representar el nodo de tuberias en el nivel 4
-// Un nodo tuberia contiene un estado (struct) una lista de pasos (plan), installs (g), heuristica manhattan (h) 
+// Un nodo tuberia contiene un estado (struct) una lista de pasos (plan), installs (g), heuristica manhattan (h) y f = h + g
 // ademas del impacto ecologico acumulado
 struct NodoTuberiaI{
   EstadoTuberiaI  estado;
   ListaCasillasPlan plan;                  
   int g;
   int h;
+  int f;
   int impacto_ecologico;
 };
 

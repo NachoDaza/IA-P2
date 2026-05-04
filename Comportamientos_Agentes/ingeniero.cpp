@@ -700,6 +700,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
   root.impacto_ecologico = 0;
   root.g = 0;
   root.h = getHeuristica(root.estado, plantas);
+  root.f = root.g + root.h;
 
   char t_root = terreno[inicio.site.f][inicio.site.c];
   ListaCasillasPlan best_plan;
@@ -743,13 +744,13 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
     best_g[current.estado] = {current.g, current.impacto_ecologico};
 
     // Si tiene peor g que el mejor encontrado, se poda
-    if (current.g > best_cost)
+    if (current.f > best_cost)
       continue;
 
     // Comprobar objetivo
     if (terreno[current.estado.f][current.estado.c] == 'U') {
-        if (current.g <= best_cost) {
-            best_cost = current.g;
+        if (current.f <= best_cost) {
+            best_cost = current.f;
             best_plan = current.plan;
         }
         continue;
@@ -837,6 +838,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
             child.g = nuevo_g;
             child.impacto_ecologico = nuevo_eco;
             child.h = getHeuristica(child.estado, plantas);
+            child.f = child.h + child.g;
             
             child.plan = current.plan;
             child.plan.push_back(p); 
