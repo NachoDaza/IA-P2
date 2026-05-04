@@ -7,7 +7,6 @@
 #include <list>
 #include <set>
 #include <climits>
-
 #include "comportamientos/comportamiento.hpp"
 
 // =========================================================================
@@ -21,53 +20,55 @@
  * El técnico colabora con el ingeniero para resolver el problema de instalación de tuberías
  */
 
- // Struct para representar un estado en nivel 3 del tecnico
-  struct EstadoT{
-    ubicacion site;
-    bool zapatillas;
+// Struct para representar un estado en nivel 3 del tecnico
+// Un estado consta de Ubicacion y zapatillas
+struct EstadoT{
+  ubicacion site;
+  bool zapatillas;
 
-    bool operator==(const EstadoT &st) const{
-      return site == st.site && zapatillas == st.zapatillas;
-    }
-    bool operator<(const EstadoT &st) const{
-      if (site.f != st.site.f) return site.f < st.site.f;
-      if (site.c != st.site.c) return site.c < st.site.c;
-      if (site.brujula != st.site.brujula) return site.brujula < st.site.brujula;
+  bool operator==(const EstadoT &st) const{
+    return site == st.site && zapatillas == st.zapatillas;
+  }
+  bool operator<(const EstadoT &st) const{
+    if (site.f != st.site.f) return site.f < st.site.f;
+    if (site.c != st.site.c) return site.c < st.site.c;
+    if (site.brujula != st.site.brujula) return site.brujula < st.site.brujula;
+    return zapatillas < st.zapatillas;
+  }
+};
 
-      return zapatillas < st.zapatillas;
-    }
-  };
+// Sturct para representar el nodo en el nivel 3 del tecnico
+// Un nodo contiene un EstadoT (struct), lista de acciones, coste real desde inicio (g) y coste hasta final (h)
+struct NodoT{
+  EstadoT estado;
+  list<Action> secuencia;                     // Almacena acciones realizadas desde el estado inicial
+  int g;                                      // Coste desde el inicio (real)
+  int h;                                      // Coste hasta el final (ideal)
 
-  // Sturct para representar el nodo en el nivel 3 del tecnico
-  struct NodoT{
-    EstadoT estado;
-    list<Action> secuencia;                     // Almacena acciones realizadas desde el estado inicial
+  bool operator==(const NodoT &node) const{
+    return estado == node.estado;
+  }
+};
 
-    int g;                                      // Coste desde el inicio (real)
-    int h;                                      // Coste hasta el final (ideal)
+// Struct para comparar nodos en la cola con prioridad segun (g + h)
+// En caso de empate prioriza el menor coste desde inicio
 
-    bool operator==(const NodoT &node) const{
-      return estado == node.estado;
-    }
-  };
+struct CompareNodoT{
+  bool operator()(const NodoT &a, const NodoT &b) const {
+    int fa = a.g + a.h;  
+    int fb = b.g + b.h;
+    if (fa > fb) return true;
+    else if(fa == fb) return a.g > b.g;
+    else return false; 
+  }
+};
 
-  // Struct para comparar nodos en la cola con prioridad, menor f mayor prioridad
-  struct CompareNodoT{
-    bool operator()(const NodoT &a, const NodoT &b) const {
-      int fa = a.g + a.h;  
-      int fb = b.g + b.h;
-      if (fa > fb) return true;
-      else if(fa == fb) return a.g > b.g;
-      else return false; 
-    }
-  };
-
-  // Enum class nivel 5
-  enum class Estructura5Tecnico {
-    ESPERAR,          // Sin invocación activa
-    MOVER_A_DESTINO,  // Ir a la casilla adyacente al ingeniero
-    ORIENTAR,         // Girarse hacia el ingeniero
-    INSTALL,          // Ejecutar INSTALL (sincronizado con ingeniero)
+// Enum class nivel 5 para distinguir etapas
+enum class Estructura5Tecnico {
+  ESPERAR,                              // Sin invocación activa
+  MOVER_A_DESTINO,                      // Ir a la casilla adyacente al ingeniero
+  ORIENTAR,                             // Girarse hacia el ingeniero
+  INSTALL,                              // Ejecutar INSTALL (sincronizado con ingeniero)
 };
 
 class ComportamientoTecnico : public Comportamiento {
@@ -82,7 +83,6 @@ public:
    * @param size Tamaño del mapa (si es 0, se inicializa más tarde)
    */
   ComportamientoTecnico(unsigned int size = 0) : Comportamiento(size) {
-    // Inicializar Variables de Estado
     last_action = IDLE;
     tiene_zapatillas = false;
     cambio_giro = false;
@@ -105,8 +105,7 @@ public:
       
     hayPlan = false;
     tiene_zapatillas = false;
-
-    nivel5Tecnico = Estructura5Tecnico::ESPERAR;
+    nivel5Tecnico = Estructura5Tecnico::ESPERAR;          // Empieza esperando llamada del ingeniero con COME
     hayPlan5T = false;
     ultimo_gotoF = -1;
     ultimo_gotoC = -1;
@@ -366,12 +365,12 @@ private:
   static constexpr int NO_VISITADA = 0;       // Evitar numero magico casilla no visitada
   static constexpr char NO_EXPLORADA = '?';   // Evitar char magico casilla no explorada
 
-  // Nivel E
+  // Nivel 3 -------------------------------------------------------------------------------------------------------
 
   bool hayPlan;                               // Indica si hay una plan que ejecutar
   list<Action> plan;                          // Almacena el plan a realizar.
 
-  // Nivel 5
+  // Nivel 5 -------------------------------------------------------------------------------------------------------
 
   Estructura5Tecnico nivel5Tecnico;           // Enum class para organizar acciones nivel 5
   list<Action> plan5T;                        // Plan de movimiento al destino

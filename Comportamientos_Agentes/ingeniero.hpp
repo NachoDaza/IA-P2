@@ -10,7 +10,19 @@
 #include <vector>
 #include "comportamientos/comportamiento.hpp"
 
+// =========================================================================
+// DOCUMENTACIÓN PARA ESTUDIANTES
+// =========================================================================
+/*
+ * CLASE: ComportamientoTecnico
+ * 
+ * DESCRIPCIÓN:
+ * Esta clase implementa el comportamiento del agente Técnico en el mundo Belkan.
+ * El técnico colabora con el ingeniero para resolver el problema de instalación de tuberías
+ */
+
 // Struct para representar un estado en nivel 2 del ingeniero
+// Un estado consta de Ubicacion y zapatillas
 struct EstadoI{
   ubicacion site;
   bool zapatillas;
@@ -18,7 +30,6 @@ struct EstadoI{
   bool operator==(const EstadoI &st) const{
     return site == st.site && zapatillas == st.zapatillas;
   }
-
   bool operator<(const EstadoI &st) const {
    if (site.f != st.site.f) return site.f < st.site.f;
    if (site.c != st.site.c) return site.c < st.site.c;
@@ -28,6 +39,7 @@ struct EstadoI{
 };
 
 // Sturct para representar el nodo en el nivel 2 del ingeniero
+// Un nodo contiene un EstadoI (struct) y lista de acciones
 struct NodoI{
   EstadoI estado;
   list<Action> secuencia;                       // Almacena acciones realizadas desde el estado inicial
@@ -37,8 +49,8 @@ struct NodoI{
   }
 };
 
-// Struct para el nivel 4
-
+// Sturct para representar el EstadoTuberiaI en el nivel 4
+// Un estado contiene la fila, la columna y la altura (o cota) de la casilla
 struct EstadoTuberiaI {
   int f;
   int c;
@@ -47,7 +59,6 @@ struct EstadoTuberiaI {
   bool operator==(const EstadoTuberiaI &other) const {
     return f == other.f && c == other.c && altura == other.altura;
   }
-
   bool operator<(const EstadoTuberiaI &other) const {
     if (f != other.f) return f < other.f;
     if (c != other.c) return c < other.c;
@@ -55,35 +66,39 @@ struct EstadoTuberiaI {
   }
 };
 
+// Sturct para representar el nodo de tuberias en el nivel 4
+// Un nodo tuberia contiene un estado (struct) una lista de pasos (plan), installs (g), heuristica manhattan (h) y f (suma de ambos)
+// ademas del impacto ecologico acumulado
 struct NodoTuberiaI{
   EstadoTuberiaI  estado;
-  ListaCasillasPlan plan;  
-                  
+  ListaCasillasPlan plan;                  
   int g;
   int h;
   int f;
   int impacto_ecologico;
 };
 
+// Struct para la cola con prioridades del nivel 4, que organiza segun el numero de installs (g) y heuristica (h)
+// En caso de empate se desempata por menor impacto ecologico
 struct CompareNodoTuberiaI {
   bool operator()(const NodoTuberiaI &a, const NodoTuberiaI &b) const {
     if (a.g + a.h != b.g + b.h)
-        return (a.g + a.h) > (b.g + b.h); // prioridad por installs
+        return (a.g + a.h) > (b.g + b.h); 
 
-    return a.impacto_ecologico > b.impacto_ecologico; // desempate
+    return a.impacto_ecologico > b.impacto_ecologico; 
   }
 };
 
-// Enum class nivel 5
+// Enum class nivel 5 para organizar estados
 enum class Estructura5 {
-  PLANIFICAR,       // Calcular el plan de tuberías
-  MODIFICAR_TERRENO,// RAISE o DIG en la casilla actual del plan
-  INVOCAR_TECNICO,  // Enviar COME al técnico
-  MOVER_A_TRAMO,    // Navegar hasta la posición del tramo actual
-  ORIENTAR,         // Girarse para quedar enfrente del técnico
-  ESPERAR_TECNICO,  // COME mientras el técnico llega y se coloca
-  INSTALL,          // Ejecutar INSTALL
-  FIN               // Todo instalado
+  PLANIFICAR,                 // Calcular el plan de tuberías
+  MODIFICAR_TERRENO,          // RAISE o DIG en la casilla actual del plan
+  INVOCAR_TECNICO,            // Enviar COME al técnico
+  MOVER_A_TRAMO,              // Navegar hasta la posición del tramo actual
+  ORIENTAR,                   // Girarse para quedar enfrente del técnico
+  ESPERAR_TECNICO,            // COME mientras el técnico llega y se coloca
+  INSTALL,                    // Ejecutar INSTALL
+  FIN         
 };
 
 class ComportamientoIngeniero : public Comportamiento {
@@ -125,7 +140,7 @@ public:
     tiene_zapatillas = false;
     intentadoBuscar = false;
 
-    nivel5 = Estructura5::PLANIFICAR;
+    nivel5 = Estructura5::PLANIFICAR;         // Empieza planificando
     tramo_actual = 0;
     hayPlan5 = false;    
     ultimo_tramo_f = -1;
@@ -285,7 +300,6 @@ protected:
  */
   int CosteEcologico(const Paso &p, char t);
 
-
 private:
 
   // =========================================================================
@@ -395,10 +409,10 @@ private:
   // VARIABLES DE ESTADO 
   // =========================================================================
 
-  Action last_action;               // Almacena la ultima acccion ejecutada
-  bool tiene_zapatillas;            // Indica si el agente tiene las zapatillas
+  Action last_action;                         // Almacena la ultima acccion ejecutada
+  bool tiene_zapatillas;                      // Indica si el agente tiene las zapatillas
   bool cambio_giro;                           // Para saber cuando cambiar el giro predefinido
-  int giro45Izq;                    // Indica el numero de giros a la izq que quedan por dar
+  int giro45Izq;                              // Indica el numero de giros a la izq que quedan por dar
   int contador_tiempo;                        // Ticks de tiempo
   int contador_tiempo_giro;                   // Contador para cambiar giro predefinido
   int max_giros_cons;                         // Para cambiar giro mas a menudo en mapas pequeños
@@ -408,18 +422,18 @@ private:
   static constexpr int NO_VISITADA = 0;       // Evitar numero magico casilla no visitada
   static constexpr char NO_EXPLORADA = '?';   // Evitar char magico casilla no explorada
   
-  // Nivel 2
+  // Nivel 2 --------------------------------------------------------------------------------------
 
   bool hayPlan;                               // Indica si hay una plan que ejecutar
   list<Action> plan;                          // Almacena el plan a realizar.
 
-  // Nivel 4
+  // Nivel 4 --------------------------------------------------------------------------------------
 
   bool hayPlanTuberias;                       // Indica si hay un plan de tuberias que ejecutar
   bool intentadoBuscar;                       // Ver si ha intentado Buscar mejor plan una vez
   ListaCasillasPlan  plan_tuberias;           // Almacena el plan de canalizacion de tuberias a realizar
 
-  // Nivel 5
+  // Nivel 5 --------------------------------------------------------------------------------------
   Estructura5 nivel5;                       // Enum class para organizar acciones nivel 5
   int tramo_actual;                         // Índice del tramo en ejecución
   list<Paso>::iterator it_tramo;            // Iterador al tramo actual del plan
