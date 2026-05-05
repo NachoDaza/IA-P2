@@ -736,7 +736,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
     if (it != best_g.end() && current.g > it->second.first) 
       continue;
 
-    // Si esta con igual g pero menor ecologico, se poda  --------------------------------------------------------REVISAR ESTO
+    // Si esta con igual g pero menor ecologico, se poda 
     if (it != best_g.end() && current.g == it->second.first && 
         current.impacto_ecologico > it->second.second)
         continue;
@@ -827,7 +827,7 @@ ListaCasillasPlan ComportamientoIngeniero::B_Estrella_Tuberias(const EstadoI &in
           EstadoTuberiaI next_st = {nf, nc, alt_B_nueva};
           int nuevo_g = current.g + 1;
 
-          // Busca y si existe y este tiene menor g o igual g pero menor impacto, lo inserta --------------------------------------------------------REVISAR ESTO
+          // Busca y si existe y este tiene menor g o igual g pero menor impacto, lo inserta
           auto it2 = best_g.find(next_st);
           if (it2 == best_g.end() || nuevo_g <= it2->second.first || (nuevo_g == it2->second.first && nuevo_eco < it2->second.second)) {
               
